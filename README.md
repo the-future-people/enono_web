@@ -11,13 +11,14 @@ database, the server and this frontend together, at <http://localhost:5173>.
 
 To check a production build, run `docker compose exec web npm run build` in `enono`.
 
-`npm test` checks money, tax and the offline queue. `npm run build` also checks the types.
+`npm test` checks money, tax, the offline queue, and locking and unlocking the till. `npm run build` also checks the types.
 
 ## Where things are
 
-- `src/screens/`: sign-in, sell, orders, shift and kitchen
+- `src/screens/`: approving a device, sign-in, PIN help, sell, orders, shift and kitchen
 - `src/store.ts`: what the screens know, and keeping it in step with the server
 - `src/queue.ts` and `src/db.ts`: sales kept on the device until the server has them
+- `src/pin.ts`: checks a PIN on the device, so a locked till opens again while offline
 - `src/tax.ts`: the same tax sum as the server, so the till can charge while offline
 
 ## Putting it online

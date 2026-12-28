@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useAction } from "./parts/useAction";
 import { Kitchen } from "./screens/Kitchen";
@@ -6,7 +6,16 @@ import { Orders } from "./screens/Orders";
 import { Sell } from "./screens/Sell";
 import { ShiftScreen } from "./screens/Shift";
 import { SignIn } from "./screens/SignIn";
-import { retryTurnedDown, signOut, turnedDown, useStore, waiting } from "./store";
+import { Akwaaba, WelcomeBack } from "./screens/Welcome";
+import {
+  lockIfIdle,
+  noteUse,
+  retryTurnedDown,
+  signOut,
+  turnedDown,
+  useStore,
+  waiting,
+} from "./store";
 import { ROLE_NAMES } from "./words";
 
 type Screen = "sell" | "orders" | "shift" | "kitchen";
@@ -27,15 +36,20 @@ export function App() {
   const [picked, setScreen] = useState<Screen>("sell");
   const [signingInAgain, setSigningInAgain] = useState(false);
   const { session, start } = store;
+  const inUse = !!session && !session.locked;
+  useIdleLock(inUse);
 
   if (store.loading) return null;
-  if (!session || (store.expired && (signingInAgain || !start))) {
-    return <SignIn again={session?.user} onDone={() => setSigningInAgain(false)} />;
+  if (!session || session.locked || (store.expired && (signingInAgain || !start))) {
+    return <SignIn onDone={() => setSigningInAgain(false)} />;
   }
-  if (!start) return <Starting />;
+  if (!start) return <Akwaaba />;
+  // Cooks see only the kitchen, and so does anyone on a kitchen screen.
+  const onlyKitchen = session.user.role === "kitchen" || store.device?.info.kind === "kitchen";
+  if (store.resumed && !onlyKitchen) return <WelcomeBack />;
 
   const { role } = session.user;
-  const screen = role === "kitchen" ? "kitchen" : picked;
+  const screen = onlyKitchen ? "kitchen" : picked;
   const tabs: [Screen, string][] = [
     ["sell", "Sell"],
     ["orders", "Orders"],
@@ -47,11 +61,11 @@ export function App() {
     <div className="app">
       <header className="top">
         <div className="top-name">
-          <strong>{role === "kitchen" ? "Kitchen" : "Till"}</strong>
+          <strong>{onlyKitchen ? "Kitchen" : "Till"}</strong>
           <span>{start.branch.name}</span>
         </div>
         <nav aria-label="Screens">
-          {role !== "kitchen" &&
+          {!onlyKitchen &&
             tabs.map(([key, name]) => (
               <button
                 key={key}
@@ -71,10 +85,10 @@ export function App() {
         </div>
       )}
       <Notices onSignIn={() => setSigningInAgain(true)} />
-      {role !== "kitchen" && (
+      {!onlyKitchen && (
         // Kept in place while hidden, so a half-built order survives a look elsewhere.
         <main hidden={screen !== "sell"}>
-          <Sell onOpenShift={() => setScreen("shift")} />
+          <Sell key={session.user.id} onOpenShift={() => setScreen("shift")} />
         </main>
       )}
       {screen !== "sell" && (
@@ -86,6 +100,31 @@ export function App() {
       )}
     </div>
   );
+}
+
+/** Note every touch and key press, and lock the till once they stop. */
+function useIdleLock(inUse: boolean) {
+  useEffect(() => {
+    if (!inUse) return;
+    let last = 0;
+    const note = () => {
+      if (Date.now() - last < 1_000) return;
+      last = Date.now();
+      noteUse();
+    };
+    // Straight away too, for a tablet that wakes up after a long sleep.
+    const check = () => void (document.hidden || lockIfIdle());
+    const timer = setInterval(check, 1_000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pointerdown", note, true);
+    window.addEventListener("keydown", note, true);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pointerdown", note, true);
+      window.removeEventListener("keydown", note, true);
+    };
+  }, [inUse]);
 }
 
 function Person() {
@@ -147,21 +186,3 @@ function Notices({ onSignIn }: { onSignIn: () => void }) {
 }
 
 const sales = (count: number) => `${count} ${count === 1 ? "sale" : "sales"}`;
-
-function Starting() {
-  const { online } = useStore();
-  const { run, busy, error } = useAction();
-  return (
-    <div className="centre">
-      <p>
-        {online
-          ? "Getting the menu. If this stays here, ask the owner to set your branch."
-          : "Connect to the internet to get the menu."}
-      </p>
-      <button disabled={busy} onClick={() => run(signOut)}>
-        Sign out
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </div>
-  );
-}

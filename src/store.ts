@@ -2,16 +2,40 @@
 import { useSyncExternalStore } from "react";
 import { Offline, Refused, request } from "./api";
 import * as db from "./db";
+import { makeCheck, matches } from "./pin";
 import { withQueue, type Queued } from "./queue";
-import type { Order, OrderBody, Shift, Start, Status, Tax, Till, User } from "./types";
+import type {
+  DeviceInfo,
+  Draft,
+  Order,
+  OrderBody,
+  Shift,
+  Staff,
+  Start,
+  Status,
+  Tax,
+  Till,
+  User,
+} from "./types";
+import { firstName } from "./words";
 
 const REFRESH = 5_000;
 /** How long to wait for the server to confirm an order's number before showing ours. */
 const NUMBER_WAIT = 2_500;
+/** A till locks when nobody has touched it for this long. */
+export const IDLE = 2 * 60_000;
+/** The server locks someone out after this many wrong PINs, and so does a till on its own. */
+const MAX_MISSES = 5;
 
 interface State {
   loading: boolean;
+  /** Set once the owner has approved this device. */
+  device: db.Device | null;
   session: db.Session | null;
+  /** The unpaid order of whoever is signed in. */
+  draft: Draft | null;
+  /** They just came back to that order, so the screen says it is still here. */
+  resumed: boolean;
   start: Start | null;
   orders: Order[];
   queue: Queued[];
@@ -22,7 +46,10 @@ interface State {
 
 let state: State = {
   loading: true,
+  device: null,
   session: null,
+  draft: null,
+  resumed: false,
   start: null,
   orders: [],
   queue: [],
@@ -54,21 +81,38 @@ export const waiting = (s: State) => s.queue.filter((entry) => !entry.error);
 export const turnedDown = (s: State) => s.queue.filter((entry) => entry.error);
 export const allOrders = (s: State) => withQueue(s.orders, s.queue.filter(mine));
 
-/** Every signed-in request goes through here, so "no connection" stays true. */
-async function call<T>(path: string, body?: unknown): Promise<T> {
-  const token = state.session?.token;
+/** Every request with a sign-in or a device goes through here, so "no connection" stays true. */
+async function watched<T>(auth: string, body: unknown, path: string, on401: () => void) {
   try {
-    const result = await request<T>(path, token, body);
+    const result = await request<T>(path, auth, body);
     if (!state.online) set({ online: true });
     return result;
   } catch (error) {
     if (error instanceof Offline) set({ online: false });
     else if (error instanceof Refused) {
       set({ online: true });
-      if (error.status === 401 && token === state.session?.token) set({ expired: true });
+      if (error.status === 401) on401();
     }
     throw error;
   }
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const token = state.session?.token;
+  return watched<T>(`Bearer ${token}`, body, path, () => {
+    if (token === state.session?.token) set({ expired: true });
+  });
+}
+
+/** Ask as this device, for what comes before signing in. */
+async function callDevice<T>(path: string, body?: unknown): Promise<T> {
+  const token = state.device?.token;
+  return watched<T>(`Device ${token}`, body, path, () => {
+    if (token !== state.device?.token) return;
+    // The owner removed this device.
+    set({ device: null });
+    void db.forget("device");
+  });
 }
 
 // Sending and refreshing
@@ -97,6 +141,15 @@ async function refresh() {
   await Promise.all([db.keep("start", start), db.keep("orders", orders)]);
 }
 
+/** Names, pictures and who is locked out. */
+async function refreshDevice() {
+  const info = await callDevice<DeviceInfo>("device");
+  if (!state.device) return;
+  const device = { ...state.device, info };
+  set({ device });
+  await db.keep("device", device);
+}
+
 let syncing: Promise<void> | null = null;
 let again = false;
 
@@ -109,6 +162,9 @@ export function sync(): Promise<void> {
   syncing = (async () => {
     do {
       again = false;
+      if (state.device && (!state.session || state.session.locked || state.expired)) {
+        await refreshDevice().catch(() => {});
+      }
       if (!state.session || state.expired) return;
       try {
         await navigator.locks.request("enono-send", sendQueue);
@@ -146,19 +202,25 @@ function putOrder(order: Order, change: Partial<State> = {}) {
 // Starting up and signing in
 
 export async function load() {
-  const [session, start, orders, queue] = await Promise.all([
+  const [device, saved, start, orders, queue] = await Promise.all([
+    db.recall("device"),
     db.recall("session"),
     db.recall("start"),
     db.recall("orders"),
     db.readQueue(),
   ]);
+  // Only the owner may be signed in before the device is approved.
+  const needsPin = saved && !device && saved.user.role !== "owner";
   set({
     loading: false,
-    session: session ?? null,
+    device: device ?? null,
+    session: saved ? { ...saved, locked: needsPin || saved.locked } : null,
+    draft: (saved && (await db.recall(`draft-${saved.user.id}`))) ?? null,
     start: start ?? null,
     orders: orders ?? [],
     queue,
   });
+  await lockIfIdle();
   // Ask the browser not to clear waiting sales when the device runs low on space.
   void navigator.storage?.persist?.();
   void sync();
@@ -171,35 +233,212 @@ export async function load() {
   }, REFRESH);
 }
 
-export async function signIn(username: string, password: string) {
-  const session = await request<{ token: string; user: User }>("sign-in", undefined, {
-    username,
-    password,
-  });
-  const samePerson = session.user.id === state.session?.user.id;
+const NOT_SENT = "Some sales haven't been sent yet. Connect to the internet first.";
+
+async function changeSession(change: Partial<db.Session>) {
+  if (!state.session) return;
+  const session = { ...state.session, ...change };
+  set({ session });
+  await db.keep("session", session);
+}
+
+/** Send everything the person signed in here has sold, before their sign-in goes away. */
+async function sendAll() {
+  if (!state.queue.some(mine)) return;
+  await sync();
+  if (state.queue.some(mine)) throw new Error(NOT_SENT);
+}
+
+/** End a sign-in on the server. Without a connection its copy simply runs out later. */
+const end = (token: string) => request("sign-out", `Bearer ${token}`, {}).catch(() => {});
+
+/** Before someone else signs in, send what the last person sold: it needs their sign-in. */
+async function makeWayFor(userId: number) {
+  const last = state.session?.user;
+  if (!last || last.id === userId) return;
+  try {
+    await sendAll();
+  } catch {
+    const name = firstName(last.name);
+    throw new Error(`${name} has sales that aren't sent yet. ${name} must sign in first.`);
+  }
+}
+
+async function enter(session: db.Session) {
+  const before = state.session;
+  const samePerson = session.user.id === before?.user.id;
   await db.keep("session", session);
   if (!samePerson) await db.forget("start", "orders");
+  const draft = (await db.recall(`draft-${session.user.id}`)) ?? null;
   set({
     session,
+    draft,
+    resumed: !!draft?.lines.length,
     expired: false,
     online: true,
     ...(!samePerson && { start: null, orders: [] }),
   });
+  touched();
+  if (before) void end(before.token);
   await sync();
 }
 
-const NOT_SENT = "Some sales haven't been sent yet. Connect to the internet first.";
+type SignedIn = { token: string; user: User };
+
+/** The owner's way in. Everyone else uses a PIN. */
+export async function signIn(username: string, password: string) {
+  const session = await request<SignedIn>("sign-in", undefined, { username, password });
+  try {
+    await makeWayFor(session.user.id);
+  } catch (error) {
+    void end(session.token);
+    throw error;
+  }
+  await enter(session);
+}
+
+export async function signInWithPin(person: Staff, pin: string) {
+  await makeWayFor(person.id);
+  try {
+    const session = await callDevice<SignedIn>("device/sign-in", { user: person.id, pin });
+    await enter({ ...session, check: await makeCheck(pin) });
+  } catch (error) {
+    // They may be locked out now, which the screen reads from the device's list.
+    if (error instanceof Refused) await refreshDevice().catch(() => {});
+    throw error;
+  }
+}
 
 export async function signOut() {
-  if (state.queue.some(mine)) {
-    await sync();
-    if (state.queue.some(mine)) throw new Error(NOT_SENT);
-  }
-  // Without a connection the server's copy simply runs out later.
-  await call("sign-out", {}).catch(() => {});
+  await sendAll();
+  const token = state.session?.token;
+  if (token) await end(token);
   await db.forget("session", "start", "orders");
-  set({ session: null, start: null, orders: [], expired: false });
+  set({ session: null, start: null, orders: [], draft: null, resumed: false, expired: false });
 }
+
+// Locking a till nobody is using
+
+const TOUCHED = "enono-touched";
+
+/** Kept across a reload, so closing the page isn't a way past the lock. */
+function touched() {
+  localStorage.setItem(TOUCHED, String(Date.now()));
+}
+
+const isIdle = () => Date.now() - Number(localStorage.getItem(TOUCHED)) >= IDLE;
+
+/** Someone touched the screen. The touch that wakes an idle till locks it instead. */
+export function noteUse() {
+  if (isIdle() && !neverLocks(state)) void lockIfIdle();
+  else touched();
+}
+
+/** Kitchen screens stay open: cooks' hands are busy, and there is no money on them. */
+export const neverLocks = (s: State) =>
+  s.session?.user.role === "kitchen" || s.device?.info.kind === "kitchen";
+
+export async function lockIfIdle() {
+  const { session, device } = state;
+  // Without an approved device there is no way to enter a PIN again.
+  if (!session || session.locked || !device || neverLocks(state)) return;
+  if (isIdle()) await changeSession({ locked: true });
+}
+
+export const lockedHere = (s: State, id: number) =>
+  s.session?.user.id === id && (s.session.misses ?? 0) >= MAX_MISSES;
+
+/** Open the locked till for the person who was using it. */
+export async function unlock(person: Staff, pin: string) {
+  const { session, expired } = state;
+  if (!session) return signInWithPin(person, pin);
+  const right = !!session.check && (await matches(pin, session.check));
+  const open = async () => {
+    touched();
+    set({ resumed: !!state.draft?.lines.length });
+    await changeSession({ locked: false });
+  };
+  if (right && !session.misses && !expired) return open();
+  // The server counts wrong PINs too, so it has to see them, and the right one that follows.
+  try {
+    await signInWithPin(person, pin);
+  } catch (error) {
+    const noAnswer = error instanceof Offline || (error instanceof Refused && error.isTemporary);
+    if (right && noAnswer && !lockedHere(state, person.id)) return open();
+    if (right) throw error;
+    const misses = (session.misses ?? 0) + 1;
+    await changeSession({ misses });
+    if (!noAnswer) throw error;
+    const left = MAX_MISSES - misses;
+    throw new Error(left > 0 ? `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left.` : LOCKED);
+  }
+}
+
+const LOCKED = "Locked. Ask a manager to unlock you.";
+
+/** Without an action, only checks the manager's PIN. */
+export async function helpWithPin(
+  manager: { id: number; pin: string },
+  person: Staff,
+  action?: { action: "unlock" } | { action: "new_pin"; newPin: string },
+) {
+  await callDevice("device/help", {
+    manager: manager.id,
+    managerPin: manager.pin,
+    user: person.id,
+    ...action,
+  });
+  if (!action) return;
+  if (state.session?.user.id === person.id) {
+    await changeSession({
+      misses: 0,
+      ...(action.action === "new_pin" && { check: undefined }),
+    });
+  }
+  await refreshDevice().catch(() => {});
+}
+
+// Approving this device
+
+export interface Approval {
+  token: string;
+  branches: { id: number; name: string }[];
+}
+
+export async function startApproval(username: string, password: string): Promise<Approval> {
+  const { token } = await request<SignedIn>("sign-in", undefined, { username, password });
+  return { token, ...(await request<Omit<Approval, "token">>("devices", `Bearer ${token}`)) };
+}
+
+export async function approveDevice(
+  { token }: Approval,
+  details: { name: string; kind: DeviceInfo["kind"]; branch: number },
+) {
+  const { token: own, device } = await request<{ token: string; device: DeviceInfo }>(
+    "devices",
+    `Bearer ${token}`,
+    details,
+  );
+  const approved = { token: own, info: device };
+  await db.keep("device", approved);
+  void end(token);
+  set({ device: approved, online: true });
+}
+
+export const cancelApproval = ({ token }: Approval) => end(token);
+
+// An unpaid order
+
+export async function keepDraft(draft: Draft) {
+  const id = state.session?.user.id;
+  if (id === undefined) return;
+  const isEmpty = !draft.lines.length && !draft.name && !draft.note;
+  set({ draft: isEmpty ? null : draft });
+  if (isEmpty) await db.forget(`draft-${id}`);
+  else await db.keep(`draft-${id}`, draft);
+}
+
+export const carryOn = () => set({ resumed: false });
 
 // Selling
 
@@ -217,7 +456,7 @@ export async function placeOrder(sale: Sale, taxes: Tax[]): Promise<string> {
     taxes,
     body: { ...sale, id, shift, number, numberShown: false, placedAt },
   }));
-  set({ queue: await db.readQueue() });
+  set({ queue: await db.readQueue(), draft: null });
   const wasOnline = state.online;
   void sync();
   if (wasOnline) await sentOrTimeUp(id);
@@ -267,10 +506,7 @@ export async function openShift(id: string, openingFloat: number) {
 }
 
 export async function closeShift(id: string, countedCash: number) {
-  if (state.queue.some(mine)) {
-    await sync();
-    if (state.queue.some(mine)) throw new Error(NOT_SENT);
-  }
+  await sendAll();
   await putShifts(null, await call<Shift>(`shifts/${id}/close`, { countedCash }));
 }
 

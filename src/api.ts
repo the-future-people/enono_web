@@ -34,14 +34,15 @@ function firstMessage(data: unknown): string | null {
   return null;
 }
 
-export async function request<T>(path: string, token?: string, body?: unknown): Promise<T> {
+/** "auth" is who is asking: "Bearer" and a sign-in's token, or "Device" and the device's. */
+export async function request<T>(path: string, auth?: string, body?: unknown): Promise<T> {
   let response: Response;
   let text: string;
   try {
     response = await fetch(`${BASE}/api/${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: {
-        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(auth && { Authorization: auth }),
         ...(body !== undefined && { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

@@ -31,6 +31,15 @@ export const ROLE_NAMES: Record<Role, string> = {
   kitchen: "kitchen",
 };
 
+export const ROLE_TITLES: Record<Role, string> = {
+  owner: "Owner",
+  manager: "Manager",
+  cashier: "Cashier",
+  kitchen: "Kitchen",
+};
+
+export const firstName = (name: string) => name.split(" ")[0]!;
+
 /** The order list's groups, top to bottom. */
 export const GROUPS: { label: string; statuses: Status[] }[] = [
   { label: "New, waiting for you", statuses: ["new"] },

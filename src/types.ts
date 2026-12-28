@@ -12,6 +12,27 @@ export interface User {
   role: Role;
 }
 
+/** Someone whose name shows on an approved device. */
+export interface Person {
+  id: number;
+  name: string;
+  role: Role;
+  /** Which drawing in public/food is beside their name. */
+  picture: string;
+}
+
+export type Staff = Person & { hasPin: boolean; locked: boolean };
+
+/** What an approved device shows before anyone signs in. */
+export interface DeviceInfo {
+  name: string;
+  kind: "till" | "kitchen";
+  branch: string;
+  staff: Staff[];
+  /** Who can help with a PIN. */
+  managers: Person[];
+}
+
 export interface MenuOption {
   id: number;
   name: string;
@@ -106,6 +127,14 @@ export interface TicketLine {
   item: MenuItem;
   option: MenuOption | null;
   quantity: number;
+}
+
+/** An order that isn't paid yet, kept for whoever was building it. */
+export interface Draft {
+  lines: TicketLine[];
+  service: Service;
+  name: string;
+  note: string;
 }
 
 export interface OrderBody {

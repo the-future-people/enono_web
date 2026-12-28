@@ -1,10 +1,22 @@
 import { openDB, type DBSchema } from "idb";
+import type { PinCheck } from "./pin";
 import type { Queued } from "./queue";
-import type { Order, Start, User } from "./types";
+import type { DeviceInfo, Draft, Order, Start, User } from "./types";
 
 export interface Session {
   token: string;
   user: User;
+  /** Nobody used the till for a while, so it needs the PIN again. */
+  locked?: boolean;
+  /** For opening a locked till without the internet. The owner has none. */
+  check?: PinCheck;
+  /** Wrong PINs at the locked till since the last right one. */
+  misses?: number;
+}
+
+export interface Device {
+  token: string;
+  info: DeviceInfo;
 }
 
 interface Kept {
@@ -13,6 +25,9 @@ interface Kept {
   orders: Order[];
   /** The next order number, which starts at 1 each day. */
   number: { date: string; number: number };
+  device: Device;
+  /** Each person's unpaid order. */
+  [draft: `draft-${number}`]: Draft;
 }
 
 interface Schema extends DBSchema {
@@ -57,7 +72,7 @@ export async function removeQueued(seq: number) {
 }
 
 /**
- * Give a sale its number and save it, together. "strict" waits until it is
+ * Give a sale its number and save it, together, in place of its draft. "strict" waits until it is
  * really on the disk, so a power cut can't lose it.
  */
 export async function saveSale(
@@ -73,6 +88,8 @@ export async function saveSale(
     ...[here, server].map((next) => (next?.date === today ? next.number : 1)),
   );
   await kept.put({ date: today, number: number + 1 }, "number");
-  await tx.objectStore("queue").add(build(number));
+  const entry = build(number);
+  await kept.delete(`draft-${entry.userId}`);
+  await tx.objectStore("queue").add(entry);
   await tx.done;
 }

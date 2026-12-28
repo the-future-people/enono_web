@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { cedis, unitPrice } from "../money";
 import { OptionPicker } from "../parts/OptionPicker";
@@ -6,24 +6,39 @@ import { PayPanel } from "../parts/PayPanel";
 import { Plate } from "../parts/Plate";
 import { Receipt } from "../parts/Receipt";
 import { Toggle } from "../parts/Toggle";
-import { allOrders, placeOrder, useStore, useTill } from "../store";
+import { allOrders, keepDraft, placeOrder, useStore, useTill } from "../store";
 import { workOut } from "../tax";
-import type { MenuItem, MenuOption, Payment, Service, TicketLine } from "../types";
+import type { Category, MenuItem, MenuOption, Payment, Service, TicketLine } from "../types";
 import { SERVICES } from "../words";
 
 const ALL = "all";
+
+/** A kept order with today's prices, without anything that has left the menu. */
+function refreshed(lines: TicketLine[], menu: Category[]): TicketLine[] {
+  const items = menu.flatMap((group) => group.items);
+  return lines.flatMap((line) => {
+    const item = items.find((other) => other.id === line.item.id);
+    const option = item?.options.find((other) => other.id === line.option?.id) ?? null;
+    if (!item || (line.option ? !option : item.options.length > 0)) return [];
+    return [{ item, option, quantity: line.quantity }];
+  });
+}
 
 export function Sell({ onOpenShift }: { onOpenShift: () => void }) {
   const store = useStore();
   const { menu, shift, business } = useTill();
   const [category, setCategory] = useState(ALL);
   const [picking, setPicking] = useState<MenuItem | null>(null);
-  const [lines, setLines] = useState<TicketLine[]>([]);
-  const [service, setService] = useState<Service>("eat_in");
-  const [name, setName] = useState("");
-  const [note, setNote] = useState("");
+  const { draft } = store;
+  const [lines, setLines] = useState(() => refreshed(draft?.lines ?? [], menu));
+  const [service, setService] = useState<Service>(draft?.service ?? "eat_in");
+  const [name, setName] = useState(draft?.name ?? "");
+  const [note, setNote] = useState(draft?.note ?? "");
   const [step, setStep] = useState<"order" | "pay">("order");
   const [doneId, setDoneId] = useState<string | null>(null);
+
+  // Kept as it is built, so it survives the till locking or someone else signing in.
+  useEffect(() => void keepDraft({ lines, service, name, note }), [lines, service, name, note]);
 
   const subtotal = lines.reduce((sum, line) => sum + unitPrice(line) * line.quantity, 0);
   const rates = business.taxes.map((tax) => tax.rateBp);
