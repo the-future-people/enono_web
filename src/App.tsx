@@ -5,6 +5,7 @@ import { Icon, type IconName } from "./parts/Icon";
 import { useAction } from "./parts/useAction";
 import { useNow } from "./parts/useNow";
 import { Kitchen, KitchenBar } from "./screens/Kitchen";
+import { DayNotice, DayScreen } from "./screens/Day";
 import { Orders } from "./screens/Orders";
 import { Sell } from "./screens/Sell";
 import { ShiftScreen } from "./screens/Shift";
@@ -21,7 +22,7 @@ import {
 } from "./store";
 import { firstName, ROLE_TITLES, time } from "./words";
 
-type Screen = "sell" | "orders" | "shift" | "kitchen";
+type Screen = "sell" | "orders" | "shift" | "kitchen" | "day";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -37,6 +38,8 @@ export function App() {
     },
   });
   const [picked, setScreen] = useState<Screen>("sell");
+  const [closingFor, setClosingFor] = useState<string | null>(null);
+  const [dayKey, setDayKey] = useState(0);
   const [signingInAgain, setSigningInAgain] = useState(false);
   const { session, start } = store;
   const inUse = !!session && !session.locked;
@@ -52,11 +55,17 @@ export function App() {
   if (store.resumed && !onlyKitchen) return <WelcomeBack />;
 
   const { role } = session.user;
+  const openDay = () => {
+    setClosingFor(start.unclosed ?? null);
+    setDayKey((key) => key + 1);
+    setScreen("day");
+  };
   const screen = onlyKitchen ? "kitchen" : picked;
   const tabs: [Screen, string, IconName][] = [
     ["sell", "Sell", "plate"],
     ["orders", "Orders", "list"],
     ["shift", "Shift", "clock"],
+    ["day", "Day", "day"],
   ];
   if (role === "manager" || role === "owner") tabs.push(["kitchen", "Kitchen", "pot"]);
 
@@ -72,7 +81,10 @@ export function App() {
               <button
                 key={key}
                 aria-current={screen === key ? "page" : undefined}
-                onClick={() => setScreen(key)}
+                onClick={() => {
+                  setClosingFor(null);
+                  setScreen(key);
+                }}
               >
                 <Icon name={icon} />
                 {name}
@@ -89,6 +101,7 @@ export function App() {
           <button onClick={() => updateServiceWorker(true)}>Update now</button>
         </div>
       )}
+      {!onlyKitchen && <DayNotice onOpen={openDay} />}
       <Notices inKitchen={screen === "kitchen"} onSignIn={() => setSigningInAgain(true)} />
       {!onlyKitchen && (
         // Kept in place while hidden, so a half-built order survives a look elsewhere.
@@ -101,6 +114,9 @@ export function App() {
           {screen === "orders" && <Orders />}
           {screen === "shift" && <ShiftScreen />}
           {screen === "kitchen" && <Kitchen />}
+          {screen === "day" && (
+            <DayScreen key={dayKey} closeDay={closingFor} onShift={() => setScreen("shift")} />
+          )}
         </main>
       )}
     </div>

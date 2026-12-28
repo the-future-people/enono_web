@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { Offline, Refused, request } from "./api";
 import * as db from "./db";
+import type { DayTotals, MyDay } from "./day";
 import { makeCheck, matches } from "./pin";
 import { withQueue, type Queued } from "./queue";
 import { currentDraft, currentOrder, currentStart } from "./saved";
@@ -563,3 +564,16 @@ export async function closeShift(id: string, countedCash: number) {
 export async function explainShift(id: string, explanation: string) {
   await putShifts(null, await call<Shift>(`shifts/${id}/explain`, { explanation }));
 }
+
+/** Count the drawer of someone who left without doing it. */
+export async function closeShiftOf(id: string, countedCash: number) {
+  await call(`shifts/${id}/close`, { countedCash });
+}
+
+// The day sheet. The server keeps it, so it needs a connection.
+
+export const getDay = <T extends MyDay>(date: string) => call<T>(`days/${date}`);
+export const getDays = (first: string, last: string) =>
+  call<DayTotals[]>(`days?first=${first}&last=${last}`);
+/** Anything written on a day. */
+export const writeDay = (path: string, body: unknown) => call<MyDay>(path, body);

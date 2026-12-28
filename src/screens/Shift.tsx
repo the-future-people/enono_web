@@ -1,12 +1,13 @@
 import { useState } from "react";
+import { dateOf } from "../day";
 import { cedis, parseCedis } from "../money";
 import { useAction } from "../parts/useAction";
 import { closeShift, explainShift, openShift, useTill } from "../store";
 import type { Shift } from "../types";
-import { METHOD_NAMES, time } from "../words";
+import { day, METHOD_NAMES, time } from "../words";
 
 export function ShiftScreen() {
-  const { shift, lastShift } = useTill();
+  const { shift, lastShift, dayClosed } = useTill();
   return (
     <section className="narrow">
       {shift ? (
@@ -14,7 +15,14 @@ export function ShiftScreen() {
       ) : (
         <>
           {lastShift && <Closed key={lastShift.id} shift={lastShift} />}
-          <Open again={!!lastShift} />
+          {dayClosed ? (
+            <div className="card">
+              <h2>The day is closed</h2>
+              <p>A manager can open it again from the Day tab.</p>
+            </div>
+          ) : (
+            <Open again={!!lastShift} />
+          )}
         </>
       )}
     </section>
@@ -60,9 +68,7 @@ function Close({ shift }: { shift: Shift }) {
       <h2>Close the shift</h2>
       <Opened shift={shift} />
       <CashInput label="Count the cash, then enter the total" value={text} onChange={setText} />
-      <div className="soft">
-        The expected amount shows after the count, so the count is honest.
-      </div>
+      <div className="soft">The expected amount shows after the count, so the count is honest.</div>
       {error && <p role="alert">{error}</p>}
       <button className="main" disabled={amount === null || busy}>
         Close shift
@@ -74,7 +80,7 @@ function Close({ shift }: { shift: Shift }) {
 function Closed({ shift }: { shift: Shift }) {
   const [why, setWhy] = useState("");
   const { run, busy, error } = useAction();
-  const { taken, expectedCash, countedCash } = shift.result!;
+  const { taken, expenses, expectedCash, countedCash } = shift.result!;
   const difference = countedCash - expectedCash;
   return (
     <div className="card">
@@ -84,6 +90,7 @@ function Closed({ shift }: { shift: Shift }) {
         {(["cash", "momo", "card"] as const).map((method) => (
           <Row key={method} name={`${METHOD_NAMES[method]} taken`} amount={taken[method]} />
         ))}
+        {expenses > 0 && <Row name="Expenses paid from the drawer" amount={-expenses} />}
         <Row name="Cash expected, with starting cash" amount={expectedCash} />
         <Row name="Cash counted" amount={countedCash} />
       </div>
@@ -125,9 +132,11 @@ function Closed({ shift }: { shift: Shift }) {
 
 function Opened({ shift }: { shift: Shift }) {
   const { name } = useTill().user;
+  const isEarlier = dateOf(shift.openedAt) < dateOf(Date.now());
   return (
     <div>
-      {name}, opened {time(shift.openedAt)} with {cedis(shift.openingFloat)} in the drawer.
+      {name}, opened{isEarlier && ` on ${day(shift.openedAt)} at`} {time(shift.openedAt)} with{" "}
+      {cedis(shift.openingFloat)} in the drawer.
     </div>
   );
 }

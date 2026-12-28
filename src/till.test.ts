@@ -133,6 +133,13 @@ it("shows and sends what an older version left on the device", () => {
   expect(currentOrder(older(shown!, ...before))).toEqual(JSON.parse(JSON.stringify(shown)));
   const start = { menu: [{ items: [{ name: "Waakye" }] }] };
   expect(currentStart(older(start))).toMatchObject({ tables: [], menu: [{ items: [{ extras: [] }] }] });
+  const lastShift = { result: { taken: {}, expectedCash: 1, countedCash: 1 } };
+  expect(currentStart(older({ lastShift, business: {} }))).toMatchObject({
+    lastShift: { result: { expenses: 0 } },
+    business: { expenseLimit: 0 },
+    unclosed: null,
+    dayClosed: false,
+  });
   const draft = { lines: [{ quantity: 1 }], service: "eat_in", name: "Table 4", note: "" };
   expect(currentDraft(older(draft))).toMatchObject({ table: "", phone: "", lines: [{ extras: [] }] });
 });

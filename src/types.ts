@@ -72,7 +72,13 @@ export interface Shift {
   openingFloat: number;
   explanation: string;
   /** Null while the shift is open, so nobody sees the expected cash before counting. */
-  result: { taken: Record<Method, number>; expectedCash: number; countedCash: number } | null;
+  result: {
+    taken: Record<Method, number>;
+    /** Cash paid out of this drawer. */
+    expenses: number;
+    expectedCash: number;
+    countedCash: number;
+  } | null;
 }
 
 /** What someone at the till needs to keep selling on their own. */
@@ -81,6 +87,8 @@ export interface Till {
     name: string;
     tin: string;
     pricesIncludeTax: boolean;
+    /** Above this, a cashier needs a manager's PIN to record an expense. */
+    expenseLimit: number;
     taxes: { name: string; rateBp: number }[];
   };
   menu: Category[];
@@ -90,6 +98,10 @@ export interface Till {
   /** This person's shift that closed earlier today, when none is open. */
   lastShift: Shift | null;
   nextNumber: { date: string; number: number };
+  /** The oldest day that still has to be closed: today once it opens, or an earlier one. */
+  unclosed: string | null;
+  /** Today was closed, so no shift can open until a manager opens it again. */
+  dayClosed: boolean;
   /** Who can approve a cancelled order with a PIN. */
   approvers: { id: number; name: string }[];
 }

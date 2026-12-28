@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { dateOf } from "../day";
 import { cedis, lineKey, unitPrice } from "../money";
 import { Food } from "../parts/Food";
 import { ItemPicker, type Choice } from "../parts/ItemPicker";
@@ -7,10 +8,10 @@ import { cleanPhone, isPhone, NO_TABLE, WhoFor } from "../parts/WhoFor";
 import { PayPanel } from "../parts/PayPanel";
 import { Receipt } from "../parts/Receipt";
 import { Toggle } from "../parts/Toggle";
-import { allOrders, keepDraft, placeOrder, useStore, useTill } from "../store";
+import { allOrders, canAsk, keepDraft, placeOrder, useStore, useTill } from "../store";
 import { workOut } from "../tax";
 import type { Category, MenuItem, NewPayment, Service, TicketLine } from "../types";
-import { SERVICES } from "../words";
+import { day, SERVICES } from "../words";
 
 const ALL = "all";
 
@@ -29,6 +30,9 @@ function refreshed(lines: TicketLine[], menu: Category[]): TicketLine[] {
 export function Sell({ onOpenShift }: { onOpenShift: () => void }) {
   const store = useStore();
   const { menu, tables, shift, business } = useTill();
+  const canClose = canAsk(store);
+  // Closing a shift needs a connection, so without one selling goes on.
+  const isLeftOpen = !!shift && canClose && dateOf(shift.openedAt) < dateOf(Date.now());
   const [category, setCategory] = useState(ALL);
   const [picking, setPicking] = useState<{ item: MenuItem; line?: TicketLine } | null>(null);
   const { draft } = store;
@@ -144,7 +148,10 @@ export function Sell({ onOpenShift }: { onOpenShift: () => void }) {
           className="menu-tabs"
           value={category}
           onChange={setCategory}
-          options={[[ALL, "All"], ...menu.map((group): [string, string] => [`${group.id}`, group.name])]}
+          options={[
+            [ALL, "All"],
+            ...menu.map((group): [string, string] => [`${group.id}`, group.name]),
+          ]}
         />
         {menu.length === 0 && <p>The menu is empty. The owner adds items in owner settings.</p>}
         <div className="items">
@@ -156,7 +163,7 @@ export function Sell({ onOpenShift }: { onOpenShift: () => void }) {
               <button
                 key={item.id}
                 className="item"
-                disabled={item.soldOut || !shift}
+                disabled={item.soldOut || !shift || isLeftOpen}
                 onClick={() => tap(item)}
               >
                 <Food picture={item.picture} option="" />
@@ -174,7 +181,18 @@ export function Sell({ onOpenShift }: { onOpenShift: () => void }) {
         </div>
       </section>
       <aside id="ticket">
-        {!shift ? (
+        {isLeftOpen ? (
+          <div className="panel">
+            <h2>Your last shift is still open</h2>
+            <p>
+              It was opened on {day(shift!.openedAt)}. Count that drawer first, so today starts with
+              its own shift.
+            </p>
+            <button className="main" onClick={onOpenShift}>
+              Count it
+            </button>
+          </div>
+        ) : !shift ? (
           <div className="panel">
             <h2>No open shift</h2>
             <p>Count the cash in the drawer to start selling.</p>
