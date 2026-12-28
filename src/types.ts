@@ -143,6 +143,8 @@ export interface KitchenOrder {
   name: string;
   note: string;
   placedAt: string;
+  /** When the customer got it, or empty. */
+  collectedAt: string;
   lines: {
     name: string;
     option: string;

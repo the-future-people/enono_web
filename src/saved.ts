@@ -9,6 +9,7 @@ export const currentOrder = (order: Order): Order => ({
   ...order,
   table: order.table ?? "",
   phone: order.phone ?? "",
+  collectedAt: order.collectedAt ?? "",
   lines: order.lines.map((line) => ({
     ...line,
     extras: line.extras ?? [],

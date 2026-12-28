@@ -128,7 +128,7 @@ it("shows and sends what an older version left on the device", () => {
   expect(currentQueued(entry).body.payments[0]).not.toHaveProperty("reference");
 
   const before = ["table", "phone", "extras", "extrasTotal", "reference"];
-  before.push("needsReference", "approvedBy", "tables");
+  before.push("needsReference", "approvedBy", "tables", "collectedAt");
   expect(currentOrder(older(shown!, ...before))).toEqual(JSON.parse(JSON.stringify(shown)));
   const start = { menu: [{ items: [{ name: "Waakye" }] }] };
   expect(currentStart(older(start))).toMatchObject({ tables: [], menu: [{ items: [{ extras: [] }] }] });

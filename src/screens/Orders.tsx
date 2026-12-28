@@ -177,7 +177,7 @@ function Detail({ order }: { order: Order }) {
           disabled={busy}
           onClick={() => run(() => moveOrder(order.id, "completed"))}
         >
-          Handed over
+          Collected
         </button>
       )}
       {canCancel && <Cancel order={order} />}

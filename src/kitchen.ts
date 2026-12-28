@@ -2,11 +2,11 @@
 import type { KitchenOrder, Stage } from "./types";
 
 export const STAGES: { key: Stage; label: string; empty: string }[] = [
-  { key: "accepted", label: "To start", empty: "New orders come here. You will hear a bell." },
+  { key: "accepted", label: "New Orders", empty: "New orders come here. You will hear a bell." },
   {
     key: "preparing",
-    label: "Cooking",
-    empty: "Nothing is cooking. Tap Start on an order and it comes here.",
+    label: "Preparing",
+    empty: "Nothing here yet. Open a new order and tap Start, and it comes here.",
   },
   { key: "ready", label: "Ready", empty: "Tap Ready when the food is done and it comes here." },
 ];
@@ -19,6 +19,8 @@ export const LATE = 20;
 export interface Seen {
   /** Orders the bell no longer rings for. */
   heard: string[];
+  /** Orders someone has opened and seen in full. */
+  opened: string[];
   /** Cancelled orders the cook has said OK to. */
   stopped: string[];
 }
@@ -26,7 +28,9 @@ export interface Seen {
 export interface Ticket {
   order: KitchenOrder;
   stage: Stage;
+  /** Nobody has opened it yet. */
   isNew: boolean;
+  isRinging: boolean;
   isStopped: boolean;
   minutes: number;
   pace: "" | "slow" | "late";
@@ -46,11 +50,21 @@ export function ticketsFor(orders: KitchenOrder[], seen: Seen, now: number): Tic
       const isTimed = !isStopped && stage !== "ready";
       const pace: Ticket["pace"] =
         isTimed && minutes >= LATE ? "late" : isTimed && minutes >= SLOW ? "slow" : "";
-      const isNew = order.status === "accepted" && !seen.heard.includes(order.id);
-      return [{ order, stage, isNew, isStopped, minutes, pace }];
+      const isNew = order.status === "accepted" && !seen.opened.includes(order.id);
+      const isRinging = isNew && !seen.heard.includes(order.id);
+      return [{ order, stage, isNew, isRinging, isStopped, minutes, pace }];
     })
     .sort((a, b) => a.order.placedAt.localeCompare(b.order.placedAt));
 }
+
+/** What the customers already have, the latest first. */
+export const historyOf = (orders: KitchenOrder[]) =>
+  orders
+    .filter((order) => order.status === "completed")
+    .sort((a, b) => b.collectedAt.localeCompare(a.collectedAt));
+
+export const countOf = (order: KitchenOrder) =>
+  order.lines.reduce((sum, line) => sum + line.quantity, 0);
 
 /** Enough for a few busy days, without growing for ever. */
 const KEEP = 1_000;
@@ -66,9 +80,11 @@ const SEEN = "enono-kitchen";
 export function readSeen(): Seen {
   try {
     const saved = JSON.parse(localStorage.getItem(SEEN) ?? "{}") as Partial<Seen>;
-    return { heard: saved.heard ?? [], stopped: saved.stopped ?? [] };
+    const heard = saved.heard ?? [];
+    // An older version didn't note which orders were opened.
+    return { heard, opened: saved.opened ?? heard, stopped: saved.stopped ?? [] };
   } catch {
-    return { heard: [], stopped: [] };
+    return { heard: [], opened: [], stopped: [] };
   }
 }
 

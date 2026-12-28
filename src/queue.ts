@@ -21,6 +21,7 @@ function asOrder({ body, taxes }: Queued): Order {
     service: body.service,
     status: "accepted",
     stoppedAt: "",
+    collectedAt: "",
     table: body.table,
     name: body.name,
     phone: body.phone,

@@ -38,16 +38,16 @@ export const GROUPS: { label: string; statuses: Status[] }[] = [
   { label: "New, waiting for you", statuses: ["new"] },
   { label: "In the kitchen", statuses: ["accepted", "preparing"] },
   { label: "Ready", statuses: ["ready"] },
-  { label: "Completed", statuses: ["completed"] },
+  { label: "Collected", statuses: ["completed"] },
   { label: "Cancelled", statuses: ["cancelled"] },
 ];
 
 export const STATUS_TEXT: Record<Status, [string, string]> = {
   new: ["New", "Waiting for you to accept it."],
   accepted: ["Accepted", "Waiting for the kitchen to start."],
-  preparing: ["Cooking", "The kitchen is cooking it."],
-  ready: ["Ready", "Ready to hand over."],
-  completed: ["Completed", "Handed over."],
+  preparing: ["Preparing", "The kitchen is preparing it."],
+  ready: ["Ready", "Waiting for the customer or waiter."],
+  completed: ["Collected", "The customer has it."],
   cancelled: ["Cancelled", ""],
 };
 
