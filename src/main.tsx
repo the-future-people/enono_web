@@ -1,7 +1,12 @@
+import "@fontsource-variable/noto-sans";
+import "@fontsource-variable/rubik";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { load } from "./store";
 import "./styles.css";
+
+void load();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

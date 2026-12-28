@@ -1,9 +1,70 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const TIMEOUT = 15_000;
 
-export type Health = { ok: boolean; database: string };
+/** The server answered and said no. */
+export class Refused extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 
-export async function getHealth(signal: AbortSignal): Promise<Health> {
-  const response = await fetch(`${API_URL}/api/health`, { signal });
-  if (!response.ok) throw new Error(`The server answered ${response.status}`);
-  return response.json();
+  /** Worth sending again later, unlike a request the server understood and rejected. */
+  get isTemporary() {
+    return this.status >= 500 || this.status === 408 || this.status === 429;
+  }
+}
+
+/** The server could not be reached. */
+export class Offline extends Error {
+  constructor() {
+    super("No connection. Check the internet and try again.");
+  }
+}
+
+function firstMessage(data: unknown): string | null {
+  if (typeof data === "string") return data;
+  if (data && typeof data === "object") {
+    for (const value of Object.values(data)) {
+      const message = firstMessage(value);
+      if (message) return message;
+    }
+  }
+  return null;
+}
+
+export async function request<T>(path: string, token?: string, body?: unknown): Promise<T> {
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`${BASE}/api/${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(body !== undefined && { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT),
+    });
+    text = await response.text();
+  } catch {
+    throw new Offline();
+  }
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // An error page from in front of the server, not from the server itself.
+    if (response.ok) throw new Offline();
+  }
+  if (!response.ok) {
+    const message = response.status < 500 && firstMessage(data);
+    throw new Refused(response.status, message || "The server had a problem. Try again shortly.");
+  }
+  return data as T;
+}
+
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong.";
 }

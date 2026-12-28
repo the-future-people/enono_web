@@ -1,0 +1,45 @@
+/** Sales waiting on this device until the server has them. */
+import type { Order, OrderBody, Tax } from "./types";
+
+export interface Queued {
+  /** Set by the database: the order they were made in. */
+  seq?: number;
+  userId: number;
+  body: OrderBody;
+  /** For the receipt. The server works out its own. */
+  taxes: Tax[];
+  /** Why the server turned it down. Kept, never dropped, until someone sorts it out. */
+  error?: string;
+}
+
+function asOrder({ body, taxes }: Queued): Order {
+  return {
+    id: body.id,
+    number: body.number,
+    channel: "counter",
+    service: body.service,
+    status: "accepted",
+    name: body.name,
+    note: body.note,
+    placedAt: body.placedAt,
+    lines: body.lines.map((line) => ({
+      name: line.name,
+      option: line.option,
+      quantity: line.quantity,
+      total: line.unitPrice * line.quantity,
+    })),
+    total: body.total,
+    taxes,
+    payments: body.payments,
+    review: "",
+    cancellation: null,
+    unsent: true,
+  };
+}
+
+/** The server's orders with the ones still waiting here, newest first. */
+export function withQueue(orders: Order[], queue: Queued[]): Order[] {
+  const known = new Set(orders.map((order) => order.id));
+  const waiting = queue.filter((entry) => !known.has(entry.body.id)).map(asOrder);
+  return [...waiting, ...orders].sort((a, b) => b.placedAt.localeCompare(a.placedAt));
+}

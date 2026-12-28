@@ -1,0 +1,62 @@
+import type { Channel, KitchenOrder, Method, Role, Service, Status } from "./types";
+import type { PayBy } from "./money";
+
+export const PAY_BY: [PayBy, string][] = [
+  ["cash", "Cash"],
+  ["momo", "Mobile money"],
+  ["card", "Card"],
+  ["mix", "Cash + MoMo"],
+];
+export const SERVICES: [Service, string][] = [
+  ["eat_in", "Eat in"],
+  ["takeaway", "Takeaway"],
+];
+export const CHANNELS: [Channel, string][] = [
+  ["counter", "Counter"],
+  ["website", "Website"],
+  ["whatsapp", "WhatsApp"],
+];
+
+export const METHOD_NAMES: Record<Method, string> = {
+  cash: "Cash",
+  momo: "Mobile money",
+  card: "Card",
+};
+export const SERVICE_NAMES = Object.fromEntries(SERVICES) as Record<Service, string>;
+export const CHANNEL_NAMES = Object.fromEntries(CHANNELS) as Record<Channel, string>;
+export const ROLE_NAMES: Record<Role, string> = {
+  owner: "owner",
+  manager: "manager",
+  cashier: "cashier",
+  kitchen: "kitchen",
+};
+
+/** The order list's groups, top to bottom. */
+export const GROUPS: { label: string; statuses: Status[] }[] = [
+  { label: "New, waiting for you", statuses: ["new"] },
+  { label: "In the kitchen", statuses: ["accepted", "preparing"] },
+  { label: "Ready", statuses: ["ready"] },
+  { label: "Completed", statuses: ["completed"] },
+  { label: "Cancelled", statuses: ["cancelled"] },
+];
+
+export const STATUS_TEXT: Record<Status, [string, string]> = {
+  new: ["New", "Waiting for you to accept it."],
+  accepted: ["Accepted", "Waiting for the kitchen to start."],
+  preparing: ["Cooking", "The kitchen is cooking it."],
+  ready: ["Ready", "Ready to hand over."],
+  completed: ["Completed", "Handed over."],
+  cancelled: ["Cancelled", ""],
+};
+
+export const lineName = (line: KitchenOrder["lines"][number]) =>
+  `${line.quantity}\u00a0×\u00a0${line.name}${line.option && `, ${line.option.toLowerCase()}`}`;
+
+export const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+export const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** "VAT, NHIL and GETFund" */
+export const listOf = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
