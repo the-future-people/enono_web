@@ -19,6 +19,7 @@ function asOrder({ body, taxes }: Queued): Order {
     channel: "counter",
     service: body.service,
     status: "accepted",
+    stoppedAt: "",
     name: body.name,
     note: body.note,
     placedAt: body.placedAt,
@@ -26,6 +27,8 @@ function asOrder({ body, taxes }: Queued): Order {
       name: line.name,
       option: line.option,
       quantity: line.quantity,
+      // Only the kitchen shows pictures, and it gets its orders from the server.
+      picture: "",
       total: line.unitPrice * line.quantity,
     })),
     total: body.total,

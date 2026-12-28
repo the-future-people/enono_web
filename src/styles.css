@@ -1019,98 +1019,764 @@ body > .receipt {
   }
 }
 
-/* Kitchen */
+/* Kitchen: read from across the room, tapped with busy hands */
+
+.app.in-kitchen {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--pepper);
+}
+
+.in-kitchen > main {
+  min-height: 0;
+}
+
+.icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kitchen-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 80px;
+  padding: 8px 20px;
+  color: #fff;
+}
+
+.kitchen-bar .face {
+  width: 56px;
+  height: 56px;
+  background: #fff;
+}
+
+.kitchen-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.kitchen-who strong {
+  display: block;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.kitchen-who h1 {
+  overflow: hidden;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kitchen-bar time {
+  margin-right: 12px;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kitchen-bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.kitchen-bar .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.kitchen-bar [role="alert"] {
+  flex-basis: 100%;
+  color: #fff;
+}
 
 .kitchen {
+  --stage: var(--peach);
+  --number: 60px;
+  --small: 21px;
+  --quantity: 46px;
+  --quantity-width: 58px;
+  --plate: 108px;
+  --dish: 29px;
+  --option: 24px;
+  --action: 132px;
+  --action-text: 30px;
+  --gap: 12px;
+  --pad: 20px;
+  --columns: 2;
+  position: relative;
+  display: flex;
   flex: 1;
-  padding: 16px;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--pepper);
+}
+
+.kitchen.on-preparing {
+  --stage: #ffd970;
+}
+
+.kitchen.on-ready {
+  --stage: #cfe3b0;
+  --columns: 3;
+}
+
+.kitchen button:focus-visible {
+  outline: 4px solid #1d3f94;
+  outline-offset: -4px;
+}
+
+.kitchen button:active,
+.kitchen-bar button:active {
+  filter: brightness(0.88);
+}
+
+.kitchen-offline,
+.kitchen-muted {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px var(--pad);
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.kitchen-muted {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.kitchen-offline .icon,
+.kitchen-muted .icon {
+  width: 38px;
+  height: 38px;
+}
+
+.kitchen-offline[role="alert"] {
+  color: #fff;
+}
+
+/* The switches */
+
+.kitchen nav {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: 96px;
+  margin: 0 var(--pad);
+}
+
+.kitchen .thumb {
+  position: absolute;
+  inset: 0 auto -1px 0;
+  width: 33.3333%;
+  border-radius: 16px 16px 0 0;
+  background: var(--stage);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.3s;
+}
+
+.kitchen nav button {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  margin: 6px 5px 10px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: #a92c05;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition:
+    color 0.3s,
+    background-color 0.3s;
+}
+
+.kitchen nav .icon {
+  width: 34px;
+  height: 34px;
+}
+
+.kitchen nav .count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50px;
+  height: 50px;
+  padding: 2px 8px 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.kitchen nav [aria-pressed="true"] {
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.kitchen nav [aria-pressed="true"] .count {
   background: var(--ink);
   color: #fff;
 }
 
-.kitchen-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.kitchen-head h1 {
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.kitchen-head span,
-.columns > section > p {
-  color: #ead6cd;
-}
-
-.columns {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.columns > section {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-
-.columns h2 {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 19px;
-}
-
-.columns article {
-  margin-bottom: 12px;
-  padding: 16px;
-  border-radius: 14px;
+.kitchen nav .new,
+.kitchen nav .stop {
   background: #fff;
   color: var(--ink);
 }
 
-.columns article.ready {
-  background: #f3ddd3;
+.kitchen nav .new .count {
+  background: var(--pepper);
+  color: #fff;
 }
 
-.docket-top {
+.kitchen nav .stop {
+  color: var(--red);
+}
+
+.kitchen nav .late .count,
+.kitchen nav .stop .count {
+  background: var(--red);
+  color: #fff;
+}
+
+.kitchen nav .late[aria-pressed="false"] .count {
+  border: 3px solid #fff;
+}
+
+/* The cards */
+
+.kitchen-list {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--stage);
+  scrollbar-color: #a07565 transparent;
+  scrollbar-width: thin;
+  transition: background-color 0.3s;
 }
 
-.docket-top b {
-  font-size: 30px;
-  font-weight: 700;
+.kitchen-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-items: start;
+  gap: var(--pad);
+  padding: var(--pad);
+}
+
+.kitchen article {
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(92 28 3 / 0.14);
+}
+
+.kitchen article.new {
+  box-shadow: 0 0 0 6px var(--yellow);
+}
+
+.kitchen article.stopped {
+  box-shadow: 0 0 0 6px var(--red);
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  background: var(--yellow);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.stopped .strip {
+  background: var(--red);
+  color: #fff;
+}
+
+.card-body {
+  display: flex;
+  gap: 12px;
+  padding: 10px 10px 10px 18px;
+}
+
+.card-words {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0 8px;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  font-size: var(--small);
+  line-height: 1.2;
+}
+
+.card-top b {
+  font-size: var(--number);
+  font-weight: 800;
   line-height: 1;
 }
 
-.columns ul {
-  margin-top: 10px;
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1.35;
+.card-top div {
+  flex: 1;
+  min-width: 0;
 }
 
-.docket-note {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
+.service {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.who {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.pace {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--peach);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pace.slow {
   background: var(--yellow);
-  font-size: 17px;
 }
 
-.columns article button {
-  width: 100%;
-  min-height: 56px;
+.pace.late {
+  background: var(--red);
+  color: #fff;
+}
+
+.card-words ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 14px;
-  font-size: 19px;
+}
+
+.card-words li {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.stopped li {
+  opacity: 0.45;
+}
+
+.quantity {
+  flex: none;
+  min-width: var(--quantity-width);
+  font-size: var(--quantity);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.quantity small {
+  display: inline;
+  font-size: 0.6em;
+  color: inherit;
+}
+
+.food {
+  position: relative;
+  flex: none;
+  width: var(--plate);
+  height: var(--plate);
+  border-radius: 14px;
+  background: var(--peach);
+}
+
+.food img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 9%;
+}
+
+.food .photo {
+  padding: 0;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.food .extra {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 44%;
+  height: 44%;
+  padding: 3px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dish {
+  min-width: 0;
+  padding-left: 8px;
+  font-size: var(--dish);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.dish small {
+  font-size: var(--option);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.card-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--yellow);
+  font-size: var(--option);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card-words [role="alert"] {
+  margin-top: 12px;
+  font-size: var(--small);
+  font-weight: 700;
+}
+
+.card-body > button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: var(--action);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pepper);
+  color: #fff;
+  font-size: var(--action-text);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.card-body > .done {
+  background: var(--green);
+}
+
+.card-body > .ok {
+  background: var(--ink);
+}
+
+.card-body > button:disabled {
+  background: #7a655c;
+  opacity: 1;
+}
+
+.card-body > button .icon {
+  width: 2em;
+  height: 2em;
+}
+
+/* Three cards side by side leave no room for a button beside the food. */
+.on-ready .card-body {
+  flex-direction: column;
+}
+
+.on-ready .card-body > button {
+  width: calc(100% - 8px);
+  min-height: 72px;
+}
+
+.kitchen-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+}
+
+.kitchen-empty span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.kitchen-empty .icon {
+  width: 108px;
+  height: 108px;
+  stroke-width: 1.8;
+}
+
+.kitchen-empty p {
+  max-width: 420px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.kitchen-empty + .kitchen-cards {
+  padding: 0;
+}
+
+.kitchen-credits {
+  align-self: center;
+  margin-top: auto;
+  /* Clear of "Put it back". */
+  padding: 16px 16px 100px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.kitchen-toast {
+  position: absolute;
+  inset: auto 12px 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.kitchen-toast > div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 76px;
+  padding: 8px 8px 8px 24px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  pointer-events: auto;
+  animation: toast 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.kitchen-toast span:last-child {
+  padding-right: 16px;
+}
+
+.kitchen-toast button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 1199px) {
+  .kitchen {
+    --number: 52px;
+    --small: 19px;
+    --quantity: 40px;
+    --quantity-width: 48px;
+    --plate: 84px;
+    --dish: 25px;
+    --option: 21px;
+    --action: 104px;
+    --action-text: 26px;
+    --gap: 10px;
+    --pad: 16px;
+  }
+
+  .kitchen nav button {
+    gap: 10px;
+    font-size: 27px;
+  }
+}
+
+/* A tablet held upright: one wide card a row, as large as it gets */
+@media (max-width: 959px) {
+  .kitchen,
+  .kitchen.on-ready {
+    --plate: 108px;
+    --dish: 29px;
+    --option: 24px;
+    --action: 132px;
+    --action-text: 30px;
+    --columns: 1;
+  }
+
+  .kitchen-bar button span {
+    display: none;
+  }
+
+  .kitchen nav button {
+    gap: 8px;
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 712px) {
+  .kitchen,
+  .kitchen.on-ready {
+    --number: 42px;
+    --small: 17px;
+    --quantity: 32px;
+    --quantity-width: 38px;
+    --plate: 72px;
+    --dish: 20px;
+    --option: 18px;
+    --action: 82px;
+    --action-text: 22px;
+    --gap: 8px;
+    --pad: 14px;
+  }
+
+  .kitchen-bar {
+    gap: 0 10px;
+    padding: 8px 14px;
+  }
+
+  .kitchen-bar time,
+  .pace .icon {
+    display: none;
+  }
+
+  .kitchen-bar button {
+    padding: 0 14px;
+    font-size: 17px;
+  }
+
+  .kitchen-bar button:has(.icon) {
+    padding: 0 11px;
+  }
+
+  .kitchen-offline,
+  .kitchen-muted {
+    font-size: 19px;
+  }
+
+  .kitchen nav {
+    height: 88px;
+    margin: 0 8px;
+  }
+
+  .kitchen nav button {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    gap: 2px 8px;
+    font-size: 18px;
+  }
+
+  .kitchen nav .label {
+    grid-row: 2;
+    grid-column: 1 / 3;
+  }
+
+  .kitchen nav .icon {
+    justify-self: end;
+  }
+
+  .kitchen nav .count {
+    justify-self: start;
+    min-width: 34px;
+    height: 34px;
+    padding: 1px 6px 0;
+    font-size: 24px;
+  }
+
+  .kitchen-toast > div {
+    gap: 12px;
+    font-size: 19px;
+  }
+}
+
+/* A phone on its side: let the top scroll away */
+@media (max-height: 480px) {
+  .app.in-kitchen {
+    height: auto;
+    overflow: visible;
+  }
+
+  .kitchen-toast {
+    position: fixed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kitchen * {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* Phones: one column */

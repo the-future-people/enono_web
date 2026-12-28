@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useAction } from "./parts/useAction";
-import { Kitchen } from "./screens/Kitchen";
+import { Kitchen, KitchenBar } from "./screens/Kitchen";
 import { Orders } from "./screens/Orders";
 import { Sell } from "./screens/Sell";
 import { ShiftScreen } from "./screens/Shift";
@@ -58,15 +58,17 @@ export function App() {
   if (role === "manager" || role === "owner") tabs.push(["kitchen", "Kitchen"]);
 
   return (
-    <div className="app">
-      <header className="top">
-        <div className="top-name">
-          <strong>{onlyKitchen ? "Kitchen" : "Till"}</strong>
-          <span>{start.branch.name}</span>
-        </div>
-        <nav aria-label="Screens">
-          {!onlyKitchen &&
-            tabs.map(([key, name]) => (
+    <div className={`app ${screen === "kitchen" ? "in-kitchen" : ""}`}>
+      {onlyKitchen ? (
+        <KitchenBar />
+      ) : (
+        <header className="top">
+          <div className="top-name">
+            <strong>Till</strong>
+            <span>{start.branch.name}</span>
+          </div>
+          <nav aria-label="Screens">
+            {tabs.map(([key, name]) => (
               <button
                 key={key}
                 aria-current={screen === key ? "page" : undefined}
@@ -75,16 +77,17 @@ export function App() {
                 {name}
               </button>
             ))}
-        </nav>
-        <Person />
-      </header>
+          </nav>
+          <Person />
+        </header>
+      )}
       {updateReady && (
         <div className="notice" role="status">
-          <span>A new version is ready. Finish this order first.</span>
+          <span>A new version is ready. {!onlyKitchen && "Finish this order first."}</span>
           <button onClick={() => updateServiceWorker(true)}>Update now</button>
         </div>
       )}
-      <Notices onSignIn={() => setSigningInAgain(true)} />
+      <Notices inKitchen={screen === "kitchen"} onSignIn={() => setSigningInAgain(true)} />
       {!onlyKitchen && (
         // Kept in place while hidden, so a half-built order survives a look elsewhere.
         <main hidden={screen !== "sell"}>
@@ -143,27 +146,26 @@ function Person() {
   );
 }
 
-function Notices({ onSignIn }: { onSignIn: () => void }) {
+function Notices({ inKitchen, onSignIn }: { inKitchen: boolean; onSignIn: () => void }) {
   const store = useStore();
   const { run, busy } = useAction();
-  const kitchen = store.session!.user.role === "kitchen";
   const unsent = waiting(store).length;
   const failed = turnedDown(store);
-  const goOn = kitchen
-    ? "New orders can't come in until it is back."
-    : `You can keep selling.${unsent ? ` ${sales(unsent)} saved here to send.` : ""}`;
+  const goOn = `You can keep selling.${unsent ? ` ${sales(unsent)} saved here to send.` : ""}`;
 
   return (
     <div role="status">
       {store.expired ? (
         <div className="notice">
           <span>
-            <b>Your sign-in has run out.</b> {kitchen ? "" : goOn}
+            <b>Your sign-in has run out.</b> {inKitchen ? "New orders will not show here." : goOn}
           </span>
           <button onClick={onSignIn}>Sign in again</button>
         </div>
       ) : (
-        !store.online && (
+        // The kitchen says so itself, in its own words.
+        !store.online &&
+        !inKitchen && (
           <div className="notice">
             <span>
               <b>No connection.</b> {goOn}

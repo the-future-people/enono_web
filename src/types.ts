@@ -4,6 +4,8 @@ export type Method = "cash" | "momo" | "card";
 export type Service = "eat_in" | "takeaway";
 export type Channel = "counter" | "website" | "whatsapp";
 export type Status = "new" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+/** The steps an order spends in the kitchen. */
+export type Stage = "accepted" | "preparing" | "ready";
 
 export interface User {
   id: number;
@@ -104,10 +106,12 @@ export interface KitchenOrder {
   channel: Channel;
   service: Service;
   status: Status;
+  /** Where a cancelled order was, for as long as the kitchen should see that it stopped. */
+  stoppedAt: Stage | "";
   name: string;
   note: string;
   placedAt: string;
-  lines: { name: string; option: string; quantity: number }[];
+  lines: { name: string; option: string; quantity: number; picture: string }[];
 }
 
 export interface Order extends KitchenOrder {

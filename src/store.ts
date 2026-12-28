@@ -490,8 +490,15 @@ function sentOrTimeUp(id: string): Promise<void> {
 
 // These need the server's answer, so they only work with a connection.
 
-export async function moveOrder(id: string, status: Status) {
-  putOrder(await call<Order>(`orders/${id}/status`, { status }));
+/** One step on, or one step back. "leave" runs once it worked, before the screens change. */
+export async function moveOrder(
+  id: string,
+  status: Status,
+  { back = false, leave }: { back?: boolean; leave?: () => Promise<void> } = {},
+) {
+  const order = await call<Order>(`orders/${id}/status`, { status, back });
+  await leave?.();
+  putOrder(order);
 }
 
 export async function cancelOrder(
