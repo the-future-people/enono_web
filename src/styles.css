@@ -1048,14 +1048,14 @@ body > .receipt {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 12px;
-  min-height: 80px;
-  padding: 8px 20px;
+  min-height: 66px;
+  padding: 6px 20px;
   color: #fff;
 }
 
 .kitchen-bar .face {
-  width: 56px;
-  height: 56px;
+  width: 46px;
+  height: 46px;
   background: #fff;
 }
 
@@ -1066,14 +1066,14 @@ body > .receipt {
 
 .kitchen-who strong {
   display: block;
-  font-size: 27px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.05;
 }
 
 .kitchen-who h1 {
   overflow: hidden;
-  font-size: 17px;
+  font-size: 15px;
   letter-spacing: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1081,7 +1081,7 @@ body > .receipt {
 
 .kitchen-bar time {
   margin-right: 12px;
-  font-size: 38px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
 }
@@ -1090,19 +1090,19 @@ body > .receipt {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 52px;
-  padding: 0 18px;
+  min-height: 46px;
+  padding: 0 16px;
   border: 2px solid rgb(255 255 255 / 0.7);
   border-radius: 999px;
   background: transparent;
   color: #fff;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
 }
 
 .kitchen-bar .icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 .kitchen-bar [role="alert"] {
@@ -1112,17 +1112,17 @@ body > .receipt {
 
 .kitchen {
   --stage: var(--peach);
-  --number: 60px;
-  --small: 21px;
-  --quantity: 46px;
-  --quantity-width: 58px;
-  --plate: 108px;
-  --dish: 29px;
-  --option: 24px;
-  --action: 132px;
-  --action-text: 30px;
+  --number: 50px;
+  --small: 18px;
+  --quantity: 38px;
+  --quantity-width: 48px;
+  --plate: 90px;
+  --dish: 24px;
+  --option: 20px;
+  --action: 112px;
+  --action-text: 25px;
   --gap: 12px;
-  --pad: 20px;
+  --pad: 18px;
   --columns: 2;
   position: relative;
   display: flex;
@@ -1159,12 +1159,12 @@ body > .receipt {
   gap: 14px;
   width: 100%;
   margin-bottom: 10px;
-  padding: 12px var(--pad);
+  padding: 10px var(--pad);
   border: 0;
   border-radius: 0;
   background: var(--ink);
   color: #fff;
-  font-size: 23px;
+  font-size: 19px;
   font-weight: 700;
   line-height: 1.2;
   text-align: left;
@@ -1177,8 +1177,8 @@ body > .receipt {
 
 .kitchen-offline .icon,
 .kitchen-muted .icon {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
 }
 
 .kitchen-offline[role="alert"] {
@@ -1191,7 +1191,7 @@ body > .receipt {
   position: relative;
   display: flex;
   flex: none;
-  height: 96px;
+  height: 78px;
   margin: 0 var(--pad);
 }
 
@@ -1212,15 +1212,15 @@ body > .receipt {
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
-  margin: 6px 5px 10px;
+  margin: 5px 5px 9px;
   padding: 0 4px;
   border: 0;
   border-radius: 12px;
   background: #a92c05;
   color: #fff;
-  font-size: 32px;
+  font-size: 25px;
   font-weight: 800;
   line-height: 1.1;
   white-space: nowrap;
@@ -1230,16 +1230,16 @@ body > .receipt {
 }
 
 .kitchen nav .icon {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
 }
 
 .kitchen nav .count {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 50px;
-  height: 50px;
+  min-width: 40px;
+  height: 40px;
   padding: 2px 8px 0;
   border-radius: 999px;
   background: #fff;
@@ -1327,7 +1327,7 @@ body > .receipt {
   gap: 8px;
   padding: 6px 18px;
   background: var(--yellow);
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -1544,7 +1544,7 @@ body > .receipt {
 
 .on-ready .card-body > button {
   width: calc(100% - 8px);
-  min-height: 72px;
+  min-height: 60px;
 }
 
 .kitchen-empty {
@@ -1553,7 +1553,7 @@ body > .receipt {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 16px;
   padding: 24px;
   text-align: center;
 }
@@ -1562,21 +1562,21 @@ body > .receipt {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 190px;
-  height: 190px;
+  width: 136px;
+  height: 136px;
   border-radius: 50%;
   background: #fff;
 }
 
 .kitchen-empty .icon {
-  width: 108px;
-  height: 108px;
+  width: 76px;
+  height: 76px;
   stroke-width: 1.8;
 }
 
 .kitchen-empty p {
-  max-width: 420px;
-  font-size: 30px;
+  max-width: 340px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1606,12 +1606,12 @@ body > .receipt {
   display: flex;
   align-items: center;
   gap: 20px;
-  min-height: 76px;
+  min-height: 66px;
   padding: 8px 8px 8px 24px;
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
   pointer-events: auto;
@@ -1627,7 +1627,7 @@ body > .receipt {
   flex: none;
   align-items: center;
   gap: 8px;
-  min-height: 60px;
+  min-height: 50px;
   padding: 0 22px;
   border: 0;
   border-radius: 999px;
@@ -1643,22 +1643,22 @@ body > .receipt {
 
 @media (max-width: 1199px) {
   .kitchen {
-    --number: 52px;
-    --small: 19px;
-    --quantity: 40px;
-    --quantity-width: 48px;
-    --plate: 84px;
-    --dish: 25px;
-    --option: 21px;
-    --action: 104px;
-    --action-text: 26px;
+    --number: 46px;
+    --small: 17px;
+    --quantity: 35px;
+    --quantity-width: 43px;
+    --plate: 76px;
+    --dish: 22px;
+    --option: 19px;
+    --action: 96px;
+    --action-text: 23px;
     --gap: 10px;
     --pad: 16px;
   }
 
   .kitchen nav button {
     gap: 10px;
-    font-size: 27px;
+    font-size: 23px;
   }
 }
 
@@ -1666,11 +1666,11 @@ body > .receipt {
 @media (max-width: 959px) {
   .kitchen,
   .kitchen.on-ready {
-    --plate: 108px;
-    --dish: 29px;
-    --option: 24px;
-    --action: 132px;
-    --action-text: 30px;
+    --plate: 90px;
+    --dish: 24px;
+    --option: 20px;
+    --action: 112px;
+    --action-text: 25px;
     --columns: 1;
   }
 
@@ -1680,7 +1680,7 @@ body > .receipt {
 
   .kitchen nav button {
     gap: 8px;
-    font-size: 24px;
+    font-size: 21px;
   }
 }
 

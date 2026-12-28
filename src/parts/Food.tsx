@@ -19,7 +19,10 @@ export function Food({ picture, option }: { picture: string; option: string }) {
   return (
     <span className="food">
       {PHOTOS.has(picture) && <img className="photo" src={`/dishes/${picture}.webp`} alt="" />}
-      {DRAWINGS.has(picture) && <img src={`/dishes/${picture}.svg`} alt="" />}
+      {!PHOTOS.has(picture) && (
+        // An empty plate, rather than food that a cook could take for the order.
+        <img src={`/dishes/${DRAWINGS.has(picture) ? picture : "plain"}.svg`} alt="" />
+      )}
       {extra && <img className="extra" src={`/dishes/${extra}.svg`} alt="" />}
     </span>
   );

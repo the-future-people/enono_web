@@ -13,14 +13,20 @@ const PLATES: Record<string, [string, string, string]> = {
 };
 
 export function Plate({ picture }: { picture: string }) {
-  const [main, top, garnish] = PLATES[picture] ?? PLATES.tomato_rice!;
+  const food = PLATES[picture];
   return (
     <svg aria-hidden="true" width="60" height="60" viewBox="0 0 60 60">
       <circle cx="30" cy="31" r="28" fill="#e4d9de" />
       <circle cx="30" cy="29" r="28" fill="#fff" stroke="#d9cdd3" />
-      <circle cx="30" cy="29" r="21" fill={main} />
-      <path d="M18 30c0-8 6-13 13-12s9 7 6 11-8 2-10 6-9 3-9-5z" fill={top} />
-      <circle cx="39" cy="36" r="5" fill={garnish} />
+      {food ? (
+        <>
+          <circle cx="30" cy="29" r="21" fill={food[0]} />
+          <path d="M18 30c0-8 6-13 13-12s9 7 6 11-8 2-10 6-9 3-9-5z" fill={food[1]} />
+          <circle cx="39" cy="36" r="5" fill={food[2]} />
+        </>
+      ) : (
+        <circle cx="30" cy="29" r="19" fill="none" stroke="#d9cdd3" />
+      )}
     </svg>
   );
 }
