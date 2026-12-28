@@ -143,7 +143,7 @@ export function Kitchen() {
         </button>
       )}
       <nav aria-label="Lists">
-        <span className="thumb" style={{ transform: `translateX(${at * 100}%)` }} />
+        <span className="thumb" style={{ transform: `translateX(calc(${at} * (100% + var(--tab-gap))))` }} />
         {STAGES.map(({ key, label }) => (
           <Switch
             key={key}
