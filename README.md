@@ -6,7 +6,7 @@ The React side of Enono. The Django server is in
 - `develop` is where we build and test.
 - `main` holds the stable version once the project is live.
 
-Keep both repositories side by side and run `python dev.py` in `enono`. It starts the server and
-this frontend together.
+Keep both repositories side by side and run `docker compose up -d --wait` in `enono`. It starts the
+database, the server and this frontend together, at <http://localhost:5173>.
 
-To check a production build, run `npm run build`.
+To check a production build, run `docker compose exec web npm run build` in `enono`.
