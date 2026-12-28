@@ -15,6 +15,7 @@ import { Face } from "../parts/Front";
 import { Icon, type IconName } from "../parts/Icon";
 import { leave, useBump, useGlide } from "../parts/motion";
 import { OrderView, STEPS } from "../parts/OrderView";
+import { ReadyCard } from "../parts/ReadyCard";
 import { useAction } from "../parts/useAction";
 import { useAwake } from "../parts/useAwake";
 import { ring, useBell, wake } from "../parts/useBell";
@@ -197,16 +198,19 @@ export function Kitchen() {
           </div>
         )}
         <div className="kitchen-cards" ref={grid} hidden={inHistory}>
-          {here.map((ticket) => (
-            <Card
-              key={ticket.order.id}
-              ticket={ticket}
-              isOff={isOff}
-              onOpen={() => view(ticket.order)}
-              onMove={() => moveOn(ticket, cardOf(ticket.order.id))}
-              onClear={() => clear(ticket, cardOf(ticket.order.id))}
-            />
-          ))}
+          {here.map((ticket) => {
+            const Shown = ticket.stage === "ready" ? ReadyCard : Card;
+            return (
+              <Shown
+                key={ticket.order.id}
+                ticket={ticket}
+                isOff={isOff}
+                onOpen={() => view(ticket.order)}
+                onMove={() => moveOn(ticket, cardOf(ticket.order.id))}
+                onClear={() => clear(ticket, cardOf(ticket.order.id))}
+              />
+            );
+          })}
         </div>
         <a className="kitchen-credits" href="/photo-credits.html">
           Photo credits

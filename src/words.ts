@@ -54,8 +54,9 @@ export const STATUS_TEXT: Record<Status, [string, string]> = {
 export const lineName = (line: KitchenOrder["lines"][number]) =>
   `${line.quantity}\u00a0×\u00a0${line.name}${line.option && `, ${line.option.toLowerCase()}`}`;
 
+/** "5:04 PM" */
 export const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

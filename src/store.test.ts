@@ -59,7 +59,7 @@ beforeAll(() => {
       return answer({ user: server.signedIn, shift: { id: "s1" }, nextNumber: { date: today, number: 5 } });
     }
     if (url.endsWith("/momo/check")) {
-      return answer({ usedOn: "order 3, on 27 Dec 2026 at 18:05" });
+      return answer({ usedOn: "order 3, on 27 Dec 2026 at 6:05 PM" });
     }
     if (init.method === "GET") return answer(server.orders);
     if (server.status !== 200) return answer({ detail: "Not today." }, server.status);

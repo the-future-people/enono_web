@@ -1359,7 +1359,7 @@ body > .receipt {
 }
 
 .kitchen.on-ready {
-  --stage: #cfe3b0;
+  --stage: #dff2e2;
 }
 
 .kitchen.on-history {
@@ -1814,6 +1814,402 @@ body > .receipt {
   font-size: 14px;
 }
 
+/* Waiting to be collected */
+
+.kitchen article.ready-card {
+  --leaf: #0d3b17;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgb(13 59 23 / 0.1);
+}
+
+.kitchen article.ready-card.stopped {
+  box-shadow: 0 0 0 4px var(--red);
+}
+
+.ready-inside {
+  padding: 12px 16px 14px;
+  cursor: pointer;
+}
+
+.ready-card header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e4e4e0;
+}
+
+.ready-number {
+  flex: none;
+  min-width: 46px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #d2efd3;
+  color: var(--leaf);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.ready-who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-width: 0;
+}
+
+.ready-who small {
+  margin-left: -10px;
+}
+
+.ready-who strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ready-who strong.missing {
+  color: var(--red);
+}
+
+.ready-who strong .icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.ready-tag {
+  position: relative;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #fdebdf;
+  color: #7a2e05;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The line between the name and the tag. It goes when the tag drops to the next row. */
+.ready-who {
+  overflow: hidden;
+}
+
+.ready-tag::before {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: -11px;
+  width: 1px;
+  background: #dcdcd8;
+  content: "";
+}
+
+.ready-tag.eat_in {
+  background: #e2ecfb;
+  color: #1c3f73;
+}
+
+.ready-card time {
+  flex: none;
+  color: #5d5f63;
+  font-size: 14px;
+}
+
+.ready-body {
+  display: flex;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+.ready-words {
+  flex: 1;
+  min-width: 0;
+  padding-right: 14px;
+  border-right: 1px solid #e4e4e0;
+}
+
+.ready-card li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.ready-card li + li {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ecece8;
+}
+
+.ready-card .food {
+  width: 100px;
+  height: 100px;
+  border-radius: 14px;
+}
+
+.ready-card .food .extra {
+  width: 38px;
+  height: 38px;
+}
+
+.ready-card .several .food .extra {
+  width: 27px;
+  height: 27px;
+}
+
+.ready-card .several .food {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+}
+
+.ready-dish {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: start;
+  align-self: center;
+  min-width: 0;
+}
+
+.ready-quantity {
+  min-width: 38px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  background: #e0f5e1;
+  color: var(--leaf);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.ready-dish b {
+  display: block;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ready-dish div > b + span {
+  color: #5d5f63;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ready-dish b:only-child {
+  padding-top: 4px;
+}
+
+.ready-extras {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / 3;
+  gap: 5px;
+}
+
+.ready-extras span {
+  padding: 3px 10px;
+  border: 1px solid #aedcb0;
+  border-radius: 999px;
+  background: #edf9ed;
+  color: var(--leaf);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ready-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #fff0b3;
+  color: #6b2503;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ready-note .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.ready-body > button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 98px;
+  min-height: 116px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(#ffd150, #ffc20e);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ready-body > .ok {
+  background: var(--ink);
+  color: #fff;
+}
+
+.ready-body > button:disabled {
+  background: #7a655c;
+  color: #fff;
+  opacity: 1;
+}
+
+.taken {
+  position: relative;
+  display: block;
+  height: 38px;
+}
+
+.taken .icon {
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+
+.taken .icon + .icon {
+  position: absolute;
+  right: -7px;
+  bottom: -1px;
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffc827;
+  box-shadow: 0 0 0 2px #ffc827;
+  stroke-width: 3.5;
+}
+
+.kitchen .ready-see {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border: 1px solid #d9d9d5;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ready-see .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.ready-card.stopped li {
+  opacity: 0.45;
+}
+
+.ready-inside > [role="alert"] {
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 712px) {
+  .ready-inside {
+    padding: 10px 12px 12px;
+  }
+
+  .ready-card header {
+    gap: 10px;
+  }
+
+  .ready-number {
+    min-width: 40px;
+    padding: 6px 8px;
+    font-size: 19px;
+  }
+
+  .ready-who strong,
+  .ready-dish b {
+    font-size: 17px;
+  }
+
+  .ready-card time {
+    font-size: 13px;
+  }
+
+  .ready-body {
+    gap: 10px;
+  }
+
+  .ready-words {
+    padding-right: 10px;
+  }
+
+  .ready-card li {
+    gap: 10px;
+  }
+
+  .ready-card .food {
+    width: 72px;
+    height: 72px;
+  }
+
+  .ready-card .several .food {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ready-dish {
+    gap: 7px 8px;
+  }
+
+  .ready-quantity {
+    min-width: 32px;
+    padding: 6px;
+    font-size: 16px;
+  }
+
+  .ready-body > button {
+    width: 82px;
+    font-size: 14px;
+  }
+}
+
+/* The smallest phones */
+@media (max-width: 350px) {
+  .kitchen nav .label {
+    font-size: 12px;
+  }
+
+  .ready-card .food,
+  .ready-card .several .food {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ready-card .food .extra {
+    width: 22px;
+    height: 22px;
+  }
+}
+
 /* What the customers already have */
 
 .history {
@@ -1893,7 +2289,7 @@ dialog.view[open] {
 }
 
 .view.on-ready {
-  --stage: #cfe3b0;
+  --stage: #dff2e2;
 }
 
 .view.is-past {

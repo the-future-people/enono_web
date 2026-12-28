@@ -12,6 +12,7 @@ import { withQueue, type Queued } from "./queue";
 import { currentDraft, currentOrder, currentQueued, currentStart } from "./saved";
 import cases from "./tax.cases.json";
 import { workOut } from "./tax";
+import { time } from "./words";
 
 describe("money", () => {
   it("shows and reads cedis without rounding errors", () => {
@@ -134,4 +135,14 @@ it("shows and sends what an older version left on the device", () => {
   expect(currentStart(older(start))).toMatchObject({ tables: [], menu: [{ items: [{ extras: [] }] }] });
   const draft = { lines: [{ quantity: 1 }], service: "eat_in", name: "Table 4", note: "" };
   expect(currentDraft(older(draft))).toMatchObject({ table: "", phone: "", lines: [{ extras: [] }] });
+});
+
+it("tells the time the way staff say it", () => {
+  const at = (hour: number) => time(new Date(2026, 11, 28, hour, 4).toISOString());
+  expect([0, 9, 12, 17].map((hour) => at(hour).replace(/\s/, " "))).toEqual([
+    "12:04 AM",
+    "9:04 AM",
+    "12:04 PM",
+    "5:04 PM",
+  ]);
 });
