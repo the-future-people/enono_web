@@ -1,4 +1,4 @@
-import { cedis, unitPrice } from "../money";
+import { cedis, lineKey, unitPrice } from "../money";
 import { Face, Front } from "../parts/Front";
 import { useAction } from "../parts/useAction";
 import { carryOn, signOut, useStore } from "../store";
@@ -39,7 +39,7 @@ export function WelcomeBack() {
         <p>Your order is still here.</p>
         <div className="rows">
           {draft?.lines.map((line) => (
-            <div key={`${line.item.id}-${line.option?.id}`}>
+            <div key={lineKey(line)}>
               <b>
                 {line.quantity} {line.item.name}
                 {line.option && `, ${line.option.name.toLowerCase()}`}

@@ -60,5 +60,11 @@ export const time = (iso: string) =>
 export const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+/** Who or where the food goes to: "Table 4" or "Kofi". */
+export const placeOf = (order: KitchenOrder) => (order.table ? `Table ${order.table}` : order.name);
+
+/** "0241234567" as people say it. */
+export const phoneText = (phone: string) => phone.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
+
 /** "VAT, NHIL and GETFund" */
 export const listOf = (names: string[]) => new Intl.ListFormat("en-GB").format(names);

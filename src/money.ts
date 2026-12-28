@@ -1,4 +1,4 @@
-import type { Method, Order, Payment, TicketLine } from "./types";
+import type { Method, NewPayment, Order, TicketLine } from "./types";
 
 const SIGN = "GH₵\u00a0";
 
@@ -17,12 +17,20 @@ export function parseCedis(text: string): number | null {
   return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
 
-export const unitPrice = (line: TicketLine) => line.item.price + (line.option?.extra ?? 0);
+export const unitPrice = (line: Omit<TicketLine, "quantity">) =>
+  line.item.price + (line.option?.extra ?? 0) + extrasPrice(line.extras);
+
+export const extrasPrice = (extras: { price: number }[]) =>
+  extras.reduce((sum, { price }) => sum + price, 0);
+
+/** Two of the same dish with the same choices share a line. */
+export const lineKey = (line: Omit<TicketLine, "quantity">) =>
+  [line.item.id, line.option?.id, ...line.extras.map(({ id }) => id).sort()].join("-");
 
 export type PayBy = Method | "mix";
 
 /** What each part of the payment comes to, or null until the cash typed in makes sense. */
-export function splitPayment(total: number, by: PayBy, given: number | null): Payment[] | null {
+export function splitPayment(total: number, by: PayBy, given: number | null): NewPayment[] | null {
   if (by === "momo" || by === "card") return [{ method: by, amount: total, given: null }];
   if (given === null) return null;
   if (by === "cash") return given >= total ? [{ method: "cash", amount: total, given }] : null;

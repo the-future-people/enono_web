@@ -27,3 +27,10 @@ export function Food({ picture, option }: { picture: string; option: string }) {
     </span>
   );
 }
+
+/** The meat, fish or egg on its own, for choosing it by sight. */
+export function Piece({ name }: { name: string }) {
+  const words = name.toLowerCase().split(/\W+/);
+  const picture = OPTIONS.find((other) => words.includes(other));
+  return picture ? <img src={`/dishes/${picture}.svg`} alt="" /> : null;
+}

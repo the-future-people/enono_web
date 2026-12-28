@@ -4,6 +4,7 @@ import { Offline, Refused, request } from "./api";
 import * as db from "./db";
 import { makeCheck, matches } from "./pin";
 import { withQueue, type Queued } from "./queue";
+import { currentDraft, currentOrder, currentStart } from "./saved";
 import type {
   DeviceInfo,
   Draft,
@@ -17,7 +18,7 @@ import type {
   Till,
   User,
 } from "./types";
-import { firstName } from "./words";
+import { day, firstName, time } from "./words";
 
 const REFRESH = 5_000;
 /** How long to wait for the server to confirm an order's number before showing ours. */
@@ -201,6 +202,11 @@ function putOrder(order: Order, change: Partial<State> = {}) {
 
 // Starting up and signing in
 
+async function savedDraft(userId: number) {
+  const draft = await db.recall(`draft-${userId}`);
+  return draft ? currentDraft(draft) : null;
+}
+
 export async function load() {
   const [device, saved, start, orders, queue] = await Promise.all([
     db.recall("device"),
@@ -215,9 +221,9 @@ export async function load() {
     loading: false,
     device: device ?? null,
     session: saved ? { ...saved, locked: needsPin || saved.locked } : null,
-    draft: (saved && (await db.recall(`draft-${saved.user.id}`))) ?? null,
-    start: start ?? null,
-    orders: orders ?? [],
+    draft: saved ? await savedDraft(saved.user.id) : null,
+    start: start ? currentStart(start) : null,
+    orders: orders?.map(currentOrder) ?? [],
     queue,
   });
   await lockIfIdle();
@@ -269,7 +275,7 @@ async function enter(session: db.Session) {
   const samePerson = session.user.id === before?.user.id;
   await db.keep("session", session);
   if (!samePerson) await db.forget("start", "orders");
-  const draft = (await db.recall(`draft-${session.user.id}`)) ?? null;
+  const draft = await savedDraft(session.user.id);
   set({
     session,
     draft,
@@ -432,7 +438,8 @@ export const cancelApproval = ({ token }: Approval) => end(token);
 export async function keepDraft(draft: Draft) {
   const id = state.session?.user.id;
   if (id === undefined) return;
-  const isEmpty = !draft.lines.length && !draft.name && !draft.note;
+  const { lines, table, name, phone, note } = draft;
+  const isEmpty = !lines.length && !table && !name && !phone && !note;
   set({ draft: isEmpty ? null : draft });
   if (isEmpty) await db.forget(`draft-${id}`);
   else await db.keep(`draft-${id}`, draft);
@@ -442,13 +449,17 @@ export const carryOn = () => set({ resumed: false });
 
 // Selling
 
-type Sale = Pick<OrderBody, "service" | "name" | "note" | "lines" | "total" | "payments">;
+type Sale = Omit<OrderBody, "id" | "shift" | "number" | "numberShown" | "placedAt">;
 
 /** Save a sale on this device, then send it. Gives back its ID once its number is settled. */
-export async function placeOrder(sale: Sale, taxes: Tax[]): Promise<string> {
+export async function placeOrder(
+  sale: Sale,
+  taxes: Tax[],
+  id: string = crypto.randomUUID(),
+): Promise<string> {
   const { session, start } = state;
   if (!session || !start?.shift || !start.nextNumber) throw new Error("Open a shift first.");
-  const [id, shift, placedAt] = [crypto.randomUUID(), start.shift.id, new Date().toISOString()];
+  const [shift, placedAt] = [start.shift.id, new Date().toISOString()];
   // Ghana keeps UTC, so this is also the date at the eatery.
   const today = placedAt.slice(0, 10);
   await db.saveSale(start.nextNumber, today, (number) => ({
@@ -488,6 +499,34 @@ function sentOrTimeUp(id: string): Promise<void> {
   });
 }
 
+// Mobile money
+
+/** The order that already carries this transaction ID, in words, as far as this till can tell. */
+export async function usedOn(reference: string): Promise<string | null> {
+  const here = allOrders(state).find((order) =>
+    order.payments.some((paid) => paid.reference === reference),
+  );
+  if (here) {
+    const isToday = day(here.placedAt) === day(new Date().toISOString());
+    const when = isToday ? "today" : `on ${day(here.placedAt)}`;
+    return `order ${here.number}, ${when} at ${time(here.placedAt)}`;
+  }
+  if (!canAsk(state)) return null;
+  try {
+    return (await call<{ usedOn: string | null }>("momo/check", { reference })).usedOn;
+  } catch {
+    // Selling goes on. The server marks a repeated ID once the sale arrives.
+    return null;
+  }
+}
+
+/** Whether the server can check something now. */
+export const canAsk = (s: State) => s.online && !s.expired;
+
+/** Let one sale through. A manager who is signed in needs no PIN. */
+export const approveMomo = (order: string, approver: number | null, pin: string) =>
+  call<{ approval: string; approvedBy: string }>("momo/approve", { order, approver, pin });
+
 // These need the server's answer, so they only work with a connection.
 
 /** One step on, or one step back. "leave" runs once it worked, before the screens change. */
@@ -506,6 +545,10 @@ export async function cancelOrder(
   body: { reason: string; approver: number | null; pin: string },
 ) {
   putOrder(await call<Order>(`orders/${id}/cancel`, body));
+}
+
+export async function addReference(id: string, reference: string) {
+  putOrder(await call<Order>(`orders/${id}/reference`, { reference }));
 }
 
 export async function openShift(id: string, openingFloat: number) {

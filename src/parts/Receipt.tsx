@@ -1,7 +1,7 @@
 import { cedis, changeFor } from "../money";
 import { useTill } from "../store";
 import type { Order } from "../types";
-import { day, lineName, listOf, METHOD_NAMES, SERVICE_NAMES, time } from "../words";
+import { day, lineName, listOf, METHOD_NAMES, placeOf, SERVICE_NAMES, time } from "../words";
 
 /**
  * Shown on the screen and printed. It must not be called a VAT invoice until GRA
@@ -27,11 +27,19 @@ export function Receipt({ order }: { order: Order }) {
         </div>
         <div>
           {SERVICE_NAMES[order.service]}
-          {order.name && `, ${order.name}`}
+          {placeOf(order) && `, ${placeOf(order)}`}
         </div>
       </div>
       {order.lines.map((line, index) => (
-        <Row key={index} name={lineName(line)} amount={line.total} />
+        <div key={index}>
+          <Row name={lineName(line)} amount={line.total} />
+          {line.extras.length > 0 && (
+            <div className="receipt-more">
+              with {listOf(line.extras).toLowerCase()}
+              {line.extrasTotal > 0 && ` (${cedis(line.extrasTotal)})`}
+            </div>
+          )}
+        </div>
       ))}
       {onTop && <Row name={taxNames} amount={tax} />}
       <div className="receipt-total">
@@ -39,11 +47,12 @@ export function Receipt({ order }: { order: Order }) {
         <span>{cedis(order.total)}</span>
       </div>
       {order.payments.map((payment, index) => (
-        <Row
-          key={index}
-          name={METHOD_NAMES[payment.method]}
-          amount={payment.given ?? payment.amount}
-        />
+        <div key={index}>
+          <Row name={METHOD_NAMES[payment.method]} amount={payment.given ?? payment.amount} />
+          {payment.reference && (
+            <div className="receipt-more">Transaction ID {payment.reference}</div>
+          )}
+        </div>
       ))}
       {change > 0 && <Row name="Change" amount={change} />}
       <div className="receipt-end">

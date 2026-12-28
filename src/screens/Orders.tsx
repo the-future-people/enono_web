@@ -1,15 +1,19 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { cedis, paidSoFar } from "../money";
+import { isReference, ReferenceInput } from "../parts/Momo";
 import { Toggle } from "../parts/Toggle";
 import { useAction } from "../parts/useAction";
-import { allOrders, cancelOrder, moveOrder, useStore, useTill } from "../store";
+import { addReference, allOrders, cancelOrder, moveOrder, useStore, useTill } from "../store";
 import type { Channel, Order } from "../types";
 import {
   CHANNEL_NAMES,
   CHANNELS,
   GROUPS,
   lineName,
+  listOf,
   METHOD_NAMES,
+  phoneText,
+  placeOf,
   SERVICE_NAMES,
   STATUS_TEXT,
   time,
@@ -55,7 +59,7 @@ export function Orders() {
                   >
                     <b className="order-number">{order.number}</b>
                     <span className="order-what">
-                      <b>{order.name || "No name"}</b>
+                      <b>{placeOf(order) || "No name"}</b>
                       <small>{order.lines.map(lineName).join("; ")}</small>
                     </span>
                     <span className="order-channel">{CHANNEL_NAMES[order.channel]}</span>
@@ -82,9 +86,12 @@ export function Orders() {
   );
 }
 
+const lacksReference = (order: Order) => order.payments.some((paid) => paid.needsReference);
+
 function PaidState({ order }: { order: Order }) {
   if (order.unsent) return <small className="bad">Not sent yet</small>;
   if (order.review) return <small className="bad">Check this</small>;
+  if (!order.cancellation && lacksReference(order)) return <small className="bad">No MoMo ID</small>;
   if (order.cancellation?.refunded) return <small>Refunded</small>;
   if (order.status === "cancelled") return null;
   return paidSoFar(order) >= order.total ? (
@@ -109,7 +116,12 @@ function Detail({ order }: { order: Order }) {
     <div className="panel">
       <h2>Order {order.number}</h2>
       <div>
-        {order.name && <b>{order.name}</b>}
+        {placeOf(order) && <b>{placeOf(order)}</b>}
+        {order.phone && (
+          <div>
+            <a href={`tel:${order.phone}`}>{phoneText(order.phone)}</a>
+          </div>
+        )}
         <div>
           {CHANNEL_NAMES[order.channel]}, {SERVICE_NAMES[order.service].toLowerCase()},{" "}
           {time(order.placedAt)}
@@ -119,7 +131,10 @@ function Detail({ order }: { order: Order }) {
       <div className="rows">
         {order.lines.map((line, index) => (
           <div key={index}>
-            <span>{lineName(line)}</span>
+            <span>
+              {lineName(line)}
+              {line.extras.length > 0 && <small>with {listOf(line.extras).toLowerCase()}</small>}
+            </span>
             <span>{cedis(line.total)}</span>
           </div>
         ))}
@@ -134,8 +149,16 @@ function Detail({ order }: { order: Order }) {
           <span>{cedis(order.total)}</span>
         </div>
         {paidBy && <b className={cancellation ? "" : "good"}>Paid: {paidBy}</b>}
+        {order.payments.map((paid, index) => (
+          <Fragment key={index}>
+            {paid.reference && <small>Transaction ID {paid.reference}</small>}
+            {paid.approvedBy && <small>Approved by {paid.approvedBy}</small>}
+            {paid.needsReference && !paid.approvedBy && <small>No manager has approved it</small>}
+          </Fragment>
+        ))}
         {!!cancellation?.refunded && <b className="bad">Refunded: {cedis(cancellation.refunded)}</b>}
       </div>
+      {!cancellation && !order.unsent && lacksReference(order) && <AddReference order={order} />}
       {order.review && <p className="check">{order.review}</p>}
       <div>
         <b>{order.unsent ? "Not sent yet" : status}</b>
@@ -159,6 +182,28 @@ function Detail({ order }: { order: Order }) {
       )}
       {canCancel && <Cancel order={order} />}
     </div>
+  );
+}
+
+/** For a message that came after the food was sold. */
+function AddReference({ order }: { order: Order }) {
+  const [reference, setReference] = useState("");
+  const { run, busy, error } = useAction();
+  return (
+    <form
+      className="cancel"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(() => addReference(order.id, reference));
+      }}
+    >
+      <b>This sale has no MoMo transaction ID yet</b>
+      <ReferenceInput value={reference} onChange={setReference} />
+      {error && <p role="alert">{error}</p>}
+      <button className="dark" disabled={busy || !isReference(reference)}>
+        Save the ID
+      </button>
+    </form>
   );
 }
 

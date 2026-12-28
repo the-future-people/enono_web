@@ -1,4 +1,5 @@
 /** Sales waiting on this device until the server has them. */
+import { extrasPrice } from "./money";
 import type { Order, OrderBody, Tax } from "./types";
 
 export interface Queued {
@@ -20,12 +21,16 @@ function asOrder({ body, taxes }: Queued): Order {
     service: body.service,
     status: "accepted",
     stoppedAt: "",
+    table: body.table,
     name: body.name,
+    phone: body.phone,
     note: body.note,
     placedAt: body.placedAt,
     lines: body.lines.map((line) => ({
       name: line.name,
       option: line.option,
+      extras: line.extras.map(({ name }) => name),
+      extrasTotal: extrasPrice(line.extras) * line.quantity,
       quantity: line.quantity,
       // Only the kitchen shows pictures, and it gets its orders from the server.
       picture: "",
@@ -33,7 +38,14 @@ function asOrder({ body, taxes }: Queued): Order {
     })),
     total: body.total,
     taxes,
-    payments: body.payments,
+    payments: body.payments.map((paid) => ({
+      method: paid.method,
+      amount: paid.amount,
+      given: paid.given,
+      reference: paid.reference ?? "",
+      needsReference: paid.reference === "",
+      approvedBy: paid.approvedBy ?? "",
+    })),
     review: "",
     cancellation: null,
     unsent: true,

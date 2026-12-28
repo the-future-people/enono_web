@@ -58,6 +58,9 @@ beforeAll(() => {
     if (url.endsWith("/start")) {
       return answer({ user: server.signedIn, shift: { id: "s1" }, nextNumber: { date: today, number: 5 } });
     }
+    if (url.endsWith("/momo/check")) {
+      return answer({ usedOn: "order 3, on 27 Dec 2026 at 18:05" });
+    }
     if (init.method === "GET") return answer(server.orders);
     if (server.status !== 200) return answer({ detail: "Not today." }, server.status);
     const body = JSON.parse(init.body as string) as OrderBody;
@@ -68,9 +71,19 @@ beforeAll(() => {
   });
 });
 
-const sell = () =>
+const sell = (change: Partial<OrderBody> = {}) =>
   store.placeOrder(
-    { service: "takeaway", name: "", note: "", total: 0, payments: [], lines: [] },
+    {
+      service: "takeaway",
+      table: "",
+      name: "",
+      phone: "",
+      note: "",
+      total: 0,
+      payments: [],
+      lines: [],
+      ...change,
+    },
     [],
   );
 const numberOf = (id: string) =>
@@ -180,12 +193,19 @@ it("tells the server about wrong PINs at a locked till", async () => {
 });
 
 it("keeps each person's unpaid order for when they come back", async () => {
-  const draft = { lines: [], service: "eat_in" as const, name: "Table 4", note: "" };
+  const draft = {
+    lines: [],
+    service: "eat_in" as const,
+    table: "4",
+    name: "",
+    phone: "",
+    note: "",
+  };
   await store.keepDraft(draft);
   await store.signInWithPin(ama, PIN);
   expect(store.getState().draft).toBeNull();
   await store.signInWithPin(yaw, PIN);
-  expect(store.getState().draft?.name).toBe("Table 4");
+  expect(store.getState().draft?.table).toBe("4");
   await sell();
   await store.signInWithPin(yaw, PIN);
   expect(store.getState().draft).toBeNull();
@@ -200,6 +220,17 @@ it("lets nobody else in while someone's sales are waiting", async () => {
   await store.signInWithPin(ama, PIN);
   expect(store.getState().session?.user.id).toBe(ama.id);
   expect(store.waiting(store.getState())).toHaveLength(0);
+});
+
+it("finds a mobile money ID used before, and never holds up a sale to ask", async () => {
+  const reference = "31846207715";
+  server.online = false;
+  const id = await sell({ payments: [{ method: "momo", amount: 10, given: null, reference }] });
+  expect(await store.usedOn(reference)).toContain(`order ${numberOf(id)}, `);
+  expect(await store.usedOn("99988877766")).toBeNull();
+  server.online = true;
+  await store.sync();
+  expect(await store.usedOn("99988877766")).toContain("order 3");
 });
 
 it("refuses PINs that are easy to guess", () => {

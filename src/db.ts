@@ -1,6 +1,7 @@
 import { openDB, type DBSchema } from "idb";
 import type { PinCheck } from "./pin";
 import type { Queued } from "./queue";
+import { currentQueued } from "./saved";
 import type { DeviceInfo, Draft, Order, Start, User } from "./types";
 
 export interface Session {
@@ -56,7 +57,7 @@ export async function forget(...keys: (keyof Kept)[]) {
 }
 
 export async function readQueue(): Promise<Queued[]> {
-  return (await opened).getAll("queue");
+  return (await (await opened).getAll("queue")).map(currentQueued);
 }
 
 /** Change a waiting sale. Does nothing if it was sent in the meantime. */

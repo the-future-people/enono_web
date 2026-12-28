@@ -12,6 +12,7 @@ const order = (number: number, minutes: number, change: Partial<KitchenOrder> = 
   service: "eat_in",
   status: "accepted",
   stoppedAt: "",
+  table: "",
   name: "",
   note: "",
   placedAt: new Date(NOW - minutes * 60_000).toISOString(),

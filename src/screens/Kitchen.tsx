@@ -253,9 +253,13 @@ function Card({ ticket, isOff, onMove, onClear }: CardProps) {
             <div>
               <span className="service">
                 <Icon name={order.service === "eat_in" ? "plate" : "bag"} />
-                {SERVICE_NAMES[order.service]}
+                {order.table ? `Table ${order.table}` : SERVICE_NAMES[order.service]}
               </span>
-              <span className="who">{[order.name, channel].filter(Boolean).join(", ")}</span>
+              <span className="who">
+                {[order.table && SERVICE_NAMES[order.service], order.name, channel]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
             </div>
             {!isStopped && stage !== "ready" && (
               <span className={`pace ${pace}`}>
@@ -275,6 +279,13 @@ function Card({ ticket, isOff, onMove, onClear }: CardProps) {
                 <span className="dish">
                   {line.name}
                   {line.option && <small>{line.option}</small>}
+                  {line.extras.length > 0 && (
+                    <span className="add-ons">
+                      {line.extras.map((name) => (
+                        <span key={name}>+ {name}</span>
+                      ))}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}

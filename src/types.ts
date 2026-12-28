@@ -42,6 +42,14 @@ export interface MenuOption {
   extra: number;
 }
 
+/** Something added on the side, such as shito. An order can have several. */
+export interface Extra {
+  id: number;
+  name: string;
+  /** 0 when it is free. */
+  price: number;
+}
+
 export interface MenuItem {
   id: number;
   name: string;
@@ -49,6 +57,7 @@ export interface MenuItem {
   picture: string;
   soldOut: boolean;
   options: MenuOption[];
+  extras: Extra[];
 }
 
 export interface Category {
@@ -75,6 +84,8 @@ export interface Till {
     taxes: { name: string; rateBp: number }[];
   };
   menu: Category[];
+  /** Set by the owner. */
+  tables: string[];
   shift: Shift | null;
   /** This person's shift that closed earlier today, when none is open. */
   lastShift: Shift | null;
@@ -92,6 +103,24 @@ export interface Payment {
   amount: number;
   /** Cash handed over, before change. */
   given: number | null;
+  /** The transaction ID from the mobile money message. */
+  reference: string;
+  /** Sold before that message came, so the ID still has to be added. */
+  needsReference: boolean;
+  /** The manager who let it through without an ID, or with one used before. */
+  approvedBy: string;
+}
+
+/** A payment as the till takes it. */
+export interface NewPayment {
+  method: Method;
+  amount: number;
+  given: number | null;
+  /** Mobile money only. Empty when the message hasn't come. */
+  reference?: string;
+  /** The server's proof that a manager let it through. */
+  approval?: string;
+  approvedBy?: string;
 }
 
 export interface Tax {
@@ -108,14 +137,25 @@ export interface KitchenOrder {
   status: Status;
   /** Where a cancelled order was, for as long as the kitchen should see that it stopped. */
   stoppedAt: Stage | "";
+  /** Eat in: the table. */
+  table: string;
+  /** Takeaway: the customer. */
   name: string;
   note: string;
   placedAt: string;
-  lines: { name: string; option: string; quantity: number; picture: string }[];
+  lines: {
+    name: string;
+    option: string;
+    extras: string[];
+    quantity: number;
+    picture: string;
+  }[];
 }
 
 export interface Order extends KitchenOrder {
-  lines: (KitchenOrder["lines"][number] & { total: number })[];
+  /** Never sent to the kitchen. */
+  phone: string;
+  lines: (KitchenOrder["lines"][number] & { total: number; extrasTotal: number })[];
   total: number;
   taxes: Tax[];
   payments: Payment[];
@@ -130,6 +170,7 @@ export interface Order extends KitchenOrder {
 export interface TicketLine {
   item: MenuItem;
   option: MenuOption | null;
+  extras: Extra[];
   quantity: number;
 }
 
@@ -137,7 +178,9 @@ export interface TicketLine {
 export interface Draft {
   lines: TicketLine[];
   service: Service;
+  table: string;
   name: string;
+  phone: string;
   note: string;
 }
 
@@ -147,17 +190,20 @@ export interface OrderBody {
   number: number;
   numberShown: boolean;
   service: Service;
+  table: string;
   name: string;
+  phone: string;
   note: string;
   lines: {
     item: number;
     optionId: number | null;
     name: string;
     option: string;
+    extras: Extra[];
     unitPrice: number;
     quantity: number;
   }[];
   total: number;
   placedAt: string;
-  payments: Payment[];
+  payments: NewPayment[];
 }
