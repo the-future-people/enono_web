@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { Face } from "./parts/Front";
+import { Icon, type IconName } from "./parts/Icon";
 import { useAction } from "./parts/useAction";
+import { useNow } from "./parts/useNow";
 import { Kitchen, KitchenBar } from "./screens/Kitchen";
 import { Orders } from "./screens/Orders";
 import { Sell } from "./screens/Sell";
@@ -16,7 +19,7 @@ import {
   useStore,
   waiting,
 } from "./store";
-import { ROLE_NAMES } from "./words";
+import { firstName, ROLE_TITLES, time } from "./words";
 
 type Screen = "sell" | "orders" | "shift" | "kitchen";
 
@@ -50,35 +53,34 @@ export function App() {
 
   const { role } = session.user;
   const screen = onlyKitchen ? "kitchen" : picked;
-  const tabs: [Screen, string][] = [
-    ["sell", "Sell"],
-    ["orders", "Orders"],
-    ["shift", "Shift"],
+  const tabs: [Screen, string, IconName][] = [
+    ["sell", "Sell", "plate"],
+    ["orders", "Orders", "list"],
+    ["shift", "Shift", "clock"],
   ];
-  if (role === "manager" || role === "owner") tabs.push(["kitchen", "Kitchen"]);
+  if (role === "manager" || role === "owner") tabs.push(["kitchen", "Kitchen", "pot"]);
 
   return (
     <div className={`app ${screen === "kitchen" ? "in-kitchen" : ""}`}>
       {onlyKitchen ? (
         <KitchenBar />
       ) : (
-        <header className="top">
-          <div className="top-name">
-            <strong>Till</strong>
-            <span>{start.branch.name}</span>
-          </div>
+        <header className="bar top">
+          <TopName place={start.branch.name} />
           <nav aria-label="Screens">
-            {tabs.map(([key, name]) => (
+            {tabs.map(([key, name, icon]) => (
               <button
                 key={key}
                 aria-current={screen === key ? "page" : undefined}
                 onClick={() => setScreen(key)}
               >
+                <Icon name={icon} />
                 {name}
               </button>
             ))}
           </nav>
-          <Person />
+          <Clock />
+          <Leave />
         </header>
       )}
       {updateReady && (
@@ -130,19 +132,36 @@ function useIdleLock(inUse: boolean) {
   }, [inUse]);
 }
 
-function Person() {
-  const { user } = useStore().session!;
+function TopName({ place }: { place: string }) {
+  const { session, device } = useStore();
+  const { user } = session!;
+  const picture = device?.info.staff.find((person) => person.id === user.id)?.picture;
+  return (
+    <>
+      {picture && <Face picture={picture} />}
+      <div className="bar-who">
+        <strong>{firstName(user.name)}</strong>
+        <h1>
+          {ROLE_TITLES[user.role]}, {place}
+        </h1>
+      </div>
+    </>
+  );
+}
+
+function Clock() {
+  return <time>{time(new Date(useNow()).toISOString())}</time>;
+}
+
+function Leave() {
   const { run, busy, error } = useAction();
   return (
-    <div className="person">
-      <span>
-        {user.name}, {ROLE_NAMES[user.role]}
-      </span>
+    <>
       <button disabled={busy} onClick={() => run(signOut)}>
         Sign out
       </button>
       {error && <p role="alert">{error}</p>}
-    </div>
+    </>
   );
 }
 

@@ -1,4 +1,3 @@
-import "@fontsource-variable/baloo-2";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/noto-sans";
 import { StrictMode } from "react";

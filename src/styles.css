@@ -1,18 +1,20 @@
 :root {
   --ink: #241310;
   --pepper: #d63a0a;
+  --deep: #a92c05;
   --peach: #fdeee7;
   --yellow: #ffc629;
-  --page: #fbf4f0;
   --line: #f0ddd4;
-  --edge: #c9a698;
+  --edge: #dcc0b4;
+  --field: #a07565;
   --soft: #6b4a40;
   --red: #a80f1c;
   --green: #35591c;
+  --lift: 0 2px 6px rgb(92 28 3 / 0.14);
   color: var(--ink);
-  background: var(--page);
-  /* Baloo 2 has no cedi sign, so Noto Sans supplies it. */
-  font: 500 17px/1.35 "Baloo 2 Variable", "Noto Sans Variable", sans-serif;
+  background: var(--peach);
+  /* DM Sans has no cedi sign, so Noto Sans supplies it. */
+  font: 500 14px/1.35 "DM Sans Variable", "Noto Sans Variable", sans-serif;
 }
 
 * {
@@ -43,26 +45,26 @@ b {
 
 h1,
 h2 {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 h3 {
-  margin: 18px 0 6px;
-  font-size: 17px;
+  margin: 18px 0 8px;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--soft);
 }
 
 small {
   display: block;
-  font-size: 15px;
+  font-size: 13px;
   color: var(--soft);
 }
 
 .soft {
-  font-size: 15px;
+  font-size: 13px;
   color: var(--soft);
 }
 
@@ -82,11 +84,11 @@ small {
   clip-path: inset(50%);
 }
 
-/* Buttons and fields */
+/* Buttons and fields: the letters are small, but there is always room for a thumb */
 
 button {
-  min-height: 48px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid var(--edge);
   border-radius: 10px;
   background: #fff;
@@ -102,30 +104,36 @@ button:disabled {
   cursor: default;
 }
 
+button:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid #1f6feb;
+  outline: 3px solid #1d3f94;
   outline-offset: 2px;
 }
 
 .yellow {
   background: var(--yellow);
   border-color: var(--yellow);
+  font-weight: 600;
 }
 
 .main {
+  min-height: 48px;
   background: var(--pepper);
   border-color: var(--pepper);
   color: #fff;
-  font-weight: 700;
-  min-height: 56px;
-  font-size: 18px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .dark {
   background: var(--pepper);
   border-color: var(--pepper);
   color: #fff;
+  font-weight: 600;
 }
 
 .danger {
@@ -138,30 +146,33 @@ input:focus-visible {
 
 label {
   display: block;
-  font-weight: 500;
+  font-size: 13px;
+  color: var(--soft);
 }
 
 input {
   display: block;
   width: 100%;
-  min-height: 48px;
-  margin-top: 6px;
+  min-height: 44px;
+  margin-top: 5px;
   padding: 0 12px;
-  border: 1px solid #a07565;
+  border: 1px solid var(--field);
   border-radius: 10px;
   background: #fff;
   color: var(--ink);
   font: inherit;
-  font-weight: 400;
+  /* Under 16 px, an iPhone zooms the page when a field is tapped. */
+  font-size: 16px;
 }
 
 input.amount {
-  font-size: 22px;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 input.large {
-  min-height: 60px;
-  font-size: 26px;
+  min-height: 52px;
+  font-size: 22px;
 }
 
 .toggle {
@@ -174,6 +185,7 @@ input.large {
   background: var(--pepper);
   border-color: var(--pepper);
   color: #fff;
+  font-weight: 600;
 }
 
 .toggle.wide button {
@@ -187,7 +199,6 @@ input.large {
 
 [role="alert"] {
   color: var(--red);
-  font-weight: 500;
 }
 
 /* The frame around every screen */
@@ -195,80 +206,127 @@ input.large {
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100dvh;
 }
 
 .app > main {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-height: 0;
 }
 
-.top {
+.icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 8px 16px;
-  background: var(--pepper);
+  gap: 0 12px;
+  min-height: 56px;
+  padding: 6px 16px;
   color: #fff;
 }
 
-.top-name {
-  line-height: 1.2;
+.bar .face {
+  width: 38px;
+  height: 38px;
+  background: #fff;
 }
 
-.top-name strong {
+.bar-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar-who strong {
   display: block;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-.top-name span {
+.bar-who h1 {
+  overflow: hidden;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.bar time {
+  margin-right: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
   font-size: 14px;
-  color: #ffe9df;
+  font-weight: 500;
+}
+
+.bar .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.bar [role="alert"] {
+  flex-basis: 100%;
+  color: #fff;
+}
+
+.top {
+  background: var(--pepper);
 }
 
 .top nav {
   display: flex;
-  flex: 1 1 280px;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
+  margin-right: auto;
 }
 
-.top button {
-  min-height: 44px;
+.top nav button {
+  justify-content: center;
+  padding: 0 16px;
   border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: #fff;
+  border-radius: 10px;
+  background: var(--deep);
+  font-weight: 600;
 }
 
-.top button[aria-current] {
-  background: #fff;
+.top nav button[aria-current] {
+  background: var(--peach);
   color: var(--ink);
 }
 
 .top button:focus-visible {
-  outline-color: var(--yellow);
+  outline-color: #fff;
 }
 
-.person {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  font-size: 15px;
-}
-
-.person button {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.person [role="alert"] {
-  flex-basis: 100%;
-  color: #fff;
+.top .bar-who {
+  flex: 0 1 auto;
+  margin-right: 12px;
 }
 
 .notice {
@@ -278,7 +336,6 @@ input.large {
   gap: 8px 16px;
   padding: 10px 16px;
   background: var(--yellow);
-  border-bottom: 1px solid #d9a200;
 }
 
 .notice span {
@@ -295,24 +352,28 @@ input.large {
 .split {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: stretch;
+  min-height: 0;
 }
 
 .split > section {
-  flex: 3 1 340px;
+  flex: 1;
   min-width: 0;
   padding: 16px;
+  overflow-y: auto;
+  scrollbar-color: var(--field) transparent;
+  scrollbar-width: thin;
 }
 
 .split > aside {
   display: flex;
-  flex: 1 1 340px;
+  flex: 0 0 clamp(320px, 27vw, 400px);
   flex-direction: column;
   min-width: 0;
   padding: 16px;
+  overflow-y: auto;
   background: #fff;
-  border-left: 1px solid var(--line);
+  box-shadow: 0 0 6px rgb(92 28 3 / 0.14);
+  scrollbar-width: thin;
 }
 
 .panel {
@@ -341,7 +402,7 @@ input.large {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -351,23 +412,32 @@ input.large {
 
 .rows > .rows-total {
   border: 0;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .rows > b {
   display: block;
 }
 
+.rows,
+.item,
+.ticket,
+.charge,
+.order-money,
+.receipt {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Sell */
 
 .menu-tabs {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   gap: 12px;
 }
 
@@ -375,97 +445,144 @@ input.large {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 152px;
-  padding: 12px;
-  border-color: var(--line);
-  border-radius: 14px;
-  font-weight: 400;
+  overflow: hidden;
+  padding: 0 0 10px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--lift);
   text-align: left;
 }
 
-.item b {
-  line-height: 1.2;
+.item:focus-visible {
+  outline-offset: -3px;
 }
 
-.item > b + span {
+.item .food {
+  width: 100%;
+  height: 92px;
+  border-radius: 0;
+  background: #fbe0d3;
+}
+
+.item .food img {
+  padding: 8px;
+  object-fit: contain;
+}
+
+.item .food .photo {
+  padding: 0;
+  object-fit: cover;
+}
+
+.item b,
+.item > .price {
+  padding: 0 12px;
+}
+
+.item b {
+  margin-top: 9px;
+  line-height: 1.25;
+}
+
+.item > .price {
   margin-top: auto;
+  padding-top: 2px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.item:disabled {
+  opacity: 1;
+  background: #fbf4f0;
+  box-shadow: none;
+}
+
+.item:disabled .food {
+  opacity: 0.45;
+}
+
+.item:disabled b {
+  color: var(--soft);
 }
 
 .item .count {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 8px;
+  right: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border-radius: 15px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
   background: var(--pepper);
   color: #fff;
   font-weight: 600;
+  line-height: 1;
 }
 
 .ticket li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 0;
+  gap: 4px;
+  padding: 7px 0;
   border-bottom: 1px solid var(--line);
 }
 
 .ticket li > :first-child {
   flex: 1;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .ticket button {
   flex: none;
   width: 44px;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0;
-  font-size: 20px;
+  font-size: 17px;
 }
 
-.quantity {
-  min-width: 20px;
+.ticket .quantity {
+  min-width: 26px;
+  font-size: 15px;
+  font-weight: 600;
   text-align: center;
 }
 
 .line-total {
-  width: 78px;
+  width: 66px;
   text-align: right;
 }
 
 .charge {
-  padding-top: 14px;
+  position: sticky;
+  bottom: -16px;
+  margin-bottom: -16px;
+  padding: 12px 0 16px;
   border-top: 1px solid var(--line);
+  background: #fff;
 }
 
 .charge .between > b {
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 22px;
 }
 
 .charge .main {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .to-pay {
   display: block;
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: 26px;
+  line-height: 1.2;
 }
 
 .pay-message {
-  min-height: 28px;
-  font-size: 18px;
+  min-height: 24px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -475,10 +592,10 @@ input.large {
 
 dialog {
   width: calc(100% - 32px);
-  max-width: 400px;
-  padding: 20px;
+  max-width: 340px;
+  padding: 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 12px;
   color: inherit;
 }
 
@@ -488,24 +605,25 @@ dialog::backdrop {
 
 dialog > * + * {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .pick {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 56px;
-  font-size: 18px;
+  min-height: 52px;
+  font-size: 15px;
 }
 
 /* Receipt, on the screen */
 
 .receipt {
-  padding: 16px;
+  padding: 14px;
   border: 1px solid var(--edge);
-  font-size: 15px;
-  line-height: 1.5;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .receipt-top {
@@ -514,8 +632,7 @@ dialog > * + * {
 }
 
 .receipt-top b {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 15px;
 }
 
 .receipt-row,
@@ -534,8 +651,8 @@ dialog > * + * {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--edge);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .receipt-end {
@@ -555,19 +672,20 @@ body > .receipt {
   gap: 4px 14px;
   width: 100%;
   margin-bottom: 8px;
-  padding: 12px 14px;
-  border: 2px solid var(--line);
+  padding: 10px 14px;
+  border: 0;
   border-radius: 12px;
-  font-weight: 400;
+  box-shadow: var(--lift);
   text-align: left;
 }
 
 .order-row[aria-pressed="true"] {
-  border-color: var(--pepper);
+  box-shadow: 0 0 0 2px var(--pepper);
 }
 
 .order-number {
-  width: 46px;
+  width: 38px;
+  font-size: 18px;
 }
 
 .order-what {
@@ -576,20 +694,22 @@ body > .receipt {
 }
 
 .order-channel {
-  width: 84px;
+  width: 76px;
 }
 
 .order-service {
-  width: 74px;
+  width: 72px;
+}
+
+.order-channel,
+.order-service {
+  font-size: 13px;
+  color: var(--soft);
 }
 
 .order-money {
-  width: 96px;
+  width: 84px;
   text-align: right;
-}
-
-.order-money small {
-  font-size: 14px;
 }
 
 .order-money .good {
@@ -601,8 +721,8 @@ body > .receipt {
 }
 
 .check {
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
   background: var(--yellow);
 }
 
@@ -610,21 +730,21 @@ body > .receipt {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 12px;
   border-radius: 12px;
-  background: var(--page);
+  background: var(--peach);
 }
 
-/* Shift and sign-in */
+/* Shift */
 
 .narrow {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 16px;
-  width: 100%;
-  max-width: 592px;
-  margin: 0 auto;
-  padding: 24px 16px;
+  min-height: 0;
+  padding: 24px max(16px, (100% - 460px) / 2);
+  overflow-y: auto;
 }
 
 .card,
@@ -635,14 +755,14 @@ body > .receipt {
 }
 
 .card {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  padding: 18px;
+  border-radius: 12px;
   background: #fff;
+  box-shadow: var(--lift);
 }
 
 .difference {
-  font-size: 24px;
+  font-size: 18px;
 }
 
 /* Before the till: names, PINs and new devices */
@@ -655,33 +775,32 @@ body > .receipt {
 
 .front-side {
   position: relative;
-  flex: 0 0 40%;
+  flex: 0 0 38%;
   overflow: hidden;
   color: #fff;
 }
 
 .front-words {
   position: relative;
-  padding: 36px 24px 0 clamp(24px, 3.6vw, 48px);
-  line-height: 1.1;
+  padding: 32px 24px 0 clamp(24px, 3vw, 44px);
 }
 
 .front-words strong {
   display: block;
-  font-size: clamp(44px, 7.2vw, 96px);
-  font-weight: 800;
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
 .front-words span {
-  font-size: clamp(18px, 2.2vw, 28px);
-  font-weight: 600;
+  font-size: 16px;
 }
 
 .front-side img {
   position: absolute;
-  top: max(210px, 34dvh);
-  left: -18%;
+  top: max(150px, 24dvh);
+  left: -14%;
   width: 124%;
 }
 
@@ -690,27 +809,21 @@ body > .receipt {
   flex: 1;
   min-width: 0;
   padding: clamp(16px, 4dvh, 40px) clamp(20px, 5vw, 72px);
-  background: #fff;
+  background: var(--peach);
 }
 
 .front h1 {
-  font-size: clamp(32px, 3.7vw, 46px);
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: 22px;
 }
 
 .front p {
-  font-size: clamp(18px, 1.8vw, 22px);
+  font-size: 15px;
   color: var(--soft);
 }
 
 .front p[role="alert"],
 .front p.bad {
   color: var(--red);
-}
-
-.front button {
-  border-radius: 999px;
 }
 
 .link {
@@ -724,13 +837,12 @@ body > .receipt {
 .front .main,
 .other {
   width: 100%;
-  min-height: 64px;
-  font-size: 21px;
+  min-height: 52px;
+  font-size: 15px;
 }
 
 .other {
-  border: 2px solid var(--edge);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .face {
@@ -738,15 +850,16 @@ body > .receipt {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 88px;
-  height: 88px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--peach);
 }
 
 .face.large {
-  width: 120px;
-  height: 120px;
+  width: 76px;
+  height: 76px;
+  background: #fff;
 }
 
 .face img {
@@ -768,15 +881,15 @@ body > .receipt {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 20px;
-  max-width: 720px;
+  gap: 16px;
+  max-width: 640px;
   margin: auto;
 }
 
 .names > div {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
 }
 
 .names .link {
@@ -787,16 +900,13 @@ body > .receipt {
 .name {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 104px;
-  padding: 8px 16px 8px 10px;
+  gap: 12px;
+  min-height: 80px;
+  padding: 10px 14px;
   border: 0;
-  background: var(--peach);
+  border-radius: 12px;
+  box-shadow: var(--lift);
   text-align: left;
-}
-
-.name .face {
-  background: #fff;
 }
 
 .name > :last-child {
@@ -806,36 +916,44 @@ body > .receipt {
 .name b {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: 17px;
+  line-height: 1.25;
 }
 
 .step {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   width: 100%;
-  max-width: 440px;
+  max-width: 340px;
   margin: auto;
 }
 
+.step h1 + p {
+  margin-top: -8px;
+}
+
 .step input {
-  min-height: 60px;
-  padding: 0 22px;
-  border: 2px solid #a07565;
-  border-radius: 30px;
-  font-size: 20px;
+  min-height: 48px;
 }
 
 .step .toggle {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .step .toggle button {
-  min-height: 60px;
-  border-width: 2px;
-  font-weight: 700;
+  min-height: 48px;
+}
+
+.step div > b {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.step .rows b {
+  font-size: 14px;
+  color: var(--ink);
 }
 
 .step .link {
@@ -848,16 +966,15 @@ body > .receipt {
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 620px;
-  margin: 0 auto;
+  gap: clamp(14px, 3dvh, 28px);
+  max-width: 340px;
+  margin: auto;
 }
 
 .pin-head {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
 }
 
@@ -867,33 +984,31 @@ body > .receipt {
   overflow-wrap: anywhere;
 }
 
-.pin-head button {
-  min-height: 56px;
-  padding: 0 20px;
-  border: 2px solid var(--edge);
-  font-size: 18px;
-  font-weight: 600;
+.pin-head .face {
+  background: #fff;
 }
 
 .pin p {
-  margin-top: 8px;
+  margin-top: 10px;
   text-align: center;
 }
 
 .dots {
   display: flex;
   justify-content: center;
-  gap: 20px;
+  gap: 14px;
 }
 
 .dots span {
-  width: 28px;
-  height: 28px;
-  border: 3px solid #8a5a4a;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #8a5a4a;
   border-radius: 50%;
+  background: #fff;
 }
 
 .dots .full {
+  border-color: var(--pepper);
   background: var(--pepper);
 }
 
@@ -904,17 +1019,17 @@ body > .receipt {
 .keys {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  max-width: 460px;
 }
 
 .keys button {
-  height: clamp(54px, 11.5dvh, 92px);
+  height: clamp(52px, 9dvh, 68px);
   padding: 0;
   border: 0;
-  background: var(--peach);
-  font-size: 38px;
+  border-radius: 12px;
+  box-shadow: var(--lift);
+  font-size: 24px;
   font-weight: 600;
   line-height: 1;
   user-select: none;
@@ -933,10 +1048,11 @@ body > .receipt {
   align-items: center;
   justify-content: center;
   background: none;
+  box-shadow: none;
 }
 
 .erase svg {
-  width: 38px;
+  width: 26px;
   stroke: var(--ink);
 }
 
@@ -946,12 +1062,12 @@ body > .receipt {
   }
 
   .front-side {
-    flex: 0 0 236px;
-    margin-bottom: -40px;
+    flex: 0 0 190px;
+    margin-bottom: -20px;
   }
 
   .front.small .front-side {
-    flex-basis: 136px;
+    flex-basis: 110px;
   }
 
   .front.small .front-words {
@@ -959,18 +1075,22 @@ body > .receipt {
   }
 
   .front-words {
-    padding-top: 44px;
+    padding: 36px 20px 0;
   }
 
   .front-words strong {
-    font-size: 42px;
+    font-size: 28px;
+  }
+
+  .front-words span {
+    font-size: 14px;
   }
 
   .front-side img {
     top: -30px;
-    right: -130px;
+    right: -90px;
     left: auto;
-    width: 300px;
+    width: 250px;
   }
 
   .front.small .front-side img {
@@ -979,43 +1099,32 @@ body > .receipt {
 
   .front > main {
     z-index: 1;
-    padding: 20px 18px 14px;
-    border-radius: 40px 40px 0 0;
+    padding: 24px 16px 16px;
+    border-radius: 20px 20px 0 0;
   }
 
   .names {
-    margin: 0 auto;
     width: 100%;
+    margin: 0 auto;
   }
 
   .names > div {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 10px;
   }
 
-  .face {
-    width: 72px;
-    height: 72px;
-  }
-
   .name {
-    gap: 8px;
-    min-height: 88px;
-    padding: 6px 8px;
+    gap: 10px;
+    padding: 10px;
   }
 
   .name b {
-    font-size: 21px;
+    font-size: 16px;
   }
 
-  .pin-head {
-    gap: 12px;
-  }
-
-  .pin-head button {
-    min-height: 52px;
-    padding: 0 16px;
-    font-size: 17px;
+  .pin,
+  .step {
+    margin-top: 0;
   }
 }
 
@@ -1027,94 +1136,8 @@ body > .receipt {
   background: var(--pepper);
 }
 
-/* Plainer and smaller than the till's lettering, so more orders fit */
-.kitchen,
-.kitchen-bar {
-  font-family: "DM Sans Variable", "Noto Sans Variable", sans-serif;
-}
-
 .in-kitchen > main {
   min-height: 0;
-}
-
-.icon {
-  flex: none;
-  width: 1.2em;
-  height: 1.2em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.kitchen-bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 12px;
-  min-height: 56px;
-  padding: 6px 16px;
-  color: #fff;
-}
-
-.kitchen-bar .face {
-  width: 38px;
-  height: 38px;
-  background: #fff;
-}
-
-.kitchen-who {
-  flex: 1;
-  min-width: 0;
-}
-
-.kitchen-who strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.kitchen-who h1 {
-  overflow: hidden;
-  font-size: 13px;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.kitchen-bar time {
-  margin-right: 8px;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.kitchen-bar button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  border-radius: 999px;
-  background: transparent;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.kitchen-bar .icon {
-  width: 20px;
-  height: 20px;
-}
-
-.kitchen-bar [role="alert"] {
-  flex-basis: 100%;
-  color: #fff;
 }
 
 .kitchen {
@@ -1154,8 +1177,7 @@ body > .receipt {
   outline-offset: -4px;
 }
 
-.kitchen button:active,
-.kitchen-bar button:active {
+.kitchen button:active {
   filter: brightness(0.88);
 }
 
@@ -1179,6 +1201,7 @@ body > .receipt {
 }
 
 .kitchen-muted {
+  min-height: 48px;
   background: var(--yellow);
   color: var(--ink);
 }
@@ -1433,6 +1456,7 @@ body > .receipt {
 .quantity {
   flex: none;
   min-width: var(--quantity-width);
+  text-align: center;
   font-size: var(--quantity);
   font-weight: 700;
   line-height: 1;
@@ -1681,18 +1705,18 @@ body > .receipt {
     --tab-gap: 6px;
   }
 
-  .kitchen-bar {
+  .bar {
     gap: 0 8px;
     padding: 6px 12px;
   }
 
-  .kitchen-bar time,
-  .kitchen-bar button span,
+  .bar time,
+  .bar button span,
   .pace .icon {
     display: none;
   }
 
-  .kitchen-bar button:has(.icon) {
+  .bar button:has(.icon) {
     padding: 0 11px;
   }
 
@@ -1744,30 +1768,80 @@ body > .receipt {
   }
 }
 
+/* A tablet held upright: keep the top bar on one line */
+@media (max-width: 899px) {
+  .top nav .icon {
+    display: none;
+  }
+}
+
 /* Phones: one column */
 
 @media (max-width: 712px) {
-  .split > aside {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .person {
-    margin-left: auto;
+  .app:not(.in-kitchen) {
+    height: auto;
+    min-height: 100dvh;
   }
 
   .top nav {
     order: 1;
     flex-basis: 100%;
-  }
-
-  .top nav:empty {
-    display: none;
+    gap: 6px;
+    margin: 4px 0 6px;
   }
 
   .top nav button {
     flex: 1;
-    padding: 0 8px;
+    padding: 0 6px;
+  }
+
+  /* Three tabs leave room for pictures beside the words, and four don't. */
+  .top nav:not(:has(:nth-child(4))) .icon {
+    display: block;
+  }
+
+  .top .bar-who {
+    flex: 1;
+    margin-right: 0;
+  }
+
+  .split {
+    flex-direction: column;
+  }
+
+  .split > section,
+  .split > aside {
+    flex: none;
+    padding: 12px;
+    overflow: visible;
+  }
+
+  .split > aside {
+    flex-grow: 1;
+    order: 2;
+  }
+
+  .menu-tabs {
+    flex-wrap: nowrap;
+    margin: -12px -12px 0;
+    padding: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menu-tabs button {
+    flex: none;
+  }
+
+  .items {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+
+  .charge {
+    position: static;
+    margin: 0;
+    padding-bottom: 0;
   }
 
   .order-row {
@@ -1796,13 +1870,13 @@ body > .receipt {
     bottom: 12px;
     display: block;
     order: 1;
-    width: calc(100% - 32px);
-    margin: 0 16px 12px;
+    width: calc(100% - 24px);
+    margin: 0 12px 12px;
     box-shadow: 0 2px 10px rgb(36 19 16 / 0.3);
   }
 
-  .split > aside {
-    order: 2;
+  .narrow {
+    padding: 12px;
   }
 }
 

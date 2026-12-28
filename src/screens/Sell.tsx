@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { cedis, unitPrice } from "../money";
+import { Food } from "../parts/Food";
 import { OptionPicker } from "../parts/OptionPicker";
 import { PayPanel } from "../parts/PayPanel";
-import { Plate } from "../parts/Plate";
 import { Receipt } from "../parts/Receipt";
 import { Toggle } from "../parts/Toggle";
 import { allOrders, keepDraft, placeOrder, useStore, useTill } from "../store";
@@ -122,9 +122,9 @@ export function Sell({ onOpenShift }: { onOpenShift: () => void }) {
                 disabled={item.soldOut || !shift}
                 onClick={() => tap(item)}
               >
-                <Plate picture={item.picture} />
+                <Food picture={item.picture} option="" />
                 <b>{item.name}</b>
-                <span>{item.soldOut ? "Sold out" : cedis(item.price)}</span>
+                <span className="price">{item.soldOut ? "Sold out" : cedis(item.price)}</span>
                 {chosen > 0 && (
                   <span className="count">
                     {chosen}

@@ -8,6 +8,7 @@ import { leave, useBump, useGlide } from "../parts/motion";
 import { useAction } from "../parts/useAction";
 import { useAwake } from "../parts/useAwake";
 import { ring, useBell, wake } from "../parts/useBell";
+import { useNow } from "../parts/useNow";
 import { moveOrder, signOut, useStore } from "../store";
 import type { KitchenOrder, Stage } from "../types";
 import { CHANNEL_NAMES, firstName, SERVICE_NAMES, time } from "../words";
@@ -15,16 +16,6 @@ import { CHANNEL_NAMES, firstName, SERVICE_NAMES, time } from "../words";
 const ICONS: Record<Stage, IconName> = { accepted: "list", preparing: "pot", ready: "check" };
 /** How long "Put it back" stays on the screen. */
 const UNDO = 8_000;
-
-/** The time now, often enough for a clock in minutes. */
-function useNow() {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 5_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 /** The top of a screen that shows only the kitchen. */
 export function KitchenBar() {
@@ -34,9 +25,9 @@ export function KitchenBar() {
   const picture = device?.info.staff.find((person) => person.id === user.id)?.picture;
   const now = useNow();
   return (
-    <header className="kitchen-bar">
+    <header className="bar">
       {picture && <Face picture={picture} />}
-      <div className="kitchen-who">
+      <div className="bar-who">
         <strong>{firstName(user.name)}</strong>
         <h1>Kitchen, {start!.branch.name}</h1>
       </div>

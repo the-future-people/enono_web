@@ -24,13 +24,6 @@ export const METHOD_NAMES: Record<Method, string> = {
 };
 export const SERVICE_NAMES = Object.fromEntries(SERVICES) as Record<Service, string>;
 export const CHANNEL_NAMES = Object.fromEntries(CHANNELS) as Record<Channel, string>;
-export const ROLE_NAMES: Record<Role, string> = {
-  owner: "owner",
-  manager: "manager",
-  cashier: "cashier",
-  kitchen: "kitchen",
-};
-
 export const ROLE_TITLES: Record<Role, string> = {
   owner: "Owner",
   manager: "Manager",
