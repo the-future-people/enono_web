@@ -1,4 +1,5 @@
 /** A day sheet: everything that belongs to one day at one branch. Amounts are whole pesewas. */
+import type { Closing } from "./cash";
 import type { Method } from "./types";
 
 export type DayState = "not_open" | "open" | "closed" | "unclosed";
@@ -88,6 +89,7 @@ export interface DayShift {
   openedAt: string;
   openingFloat: number;
   closed: Count | null;
+  closing: Closing | null;
 }
 
 /** What a cashier gets: their own expenses and comments. */

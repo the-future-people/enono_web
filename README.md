@@ -11,7 +11,7 @@ database, the server and this frontend together, at <http://localhost:5173>.
 
 To check a production build, run `docker compose exec web npm run build` in `enono`.
 
-`npm test` checks money, tax, extras, what an older version left on the device, the offline queue, the kitchen lists, days and weeks, and locking and unlocking the till. `npm run build` also checks the types.
+`npm test` checks money, counting cash, tax, extras, what an older version left on the device, the offline queue, the kitchen lists, days and weeks, and locking and unlocking the till. `npm run build` also checks the types.
 
 ## Where things are
 
@@ -24,6 +24,7 @@ To check a production build, run `docker compose exec web npm run build` in `eno
 - `src/day.ts`: what a day sheet holds, and grouping days into weeks, months and years
 - `public/dishes/`: the food pictures, named after the pictures on the menu. Photos are listed in
   `src/parts/Food.tsx`, with their photographers in `public/photo-credits.html`.
+- `src/cash.ts`: notes, coins, and the steps of closing a shift
 - `src/tax.ts`: the same tax sum as the server, so the till can charge while offline
 
 ## Putting it online

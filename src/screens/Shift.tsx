@@ -1,27 +1,39 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { dateOf } from "../day";
 import { cedis, parseCedis } from "../money";
 import { useAction } from "../parts/useAction";
-import { closeShift, explainShift, openShift, useTill } from "../store";
+import { openShift, savedClosing, signOut, useTill } from "../store";
+import { ClosingSlip } from "../parts/ClosingSlip";
+import { Icon } from "../parts/Icon";
+import { CloseSteps } from "./CloseSteps";
 import type { Shift } from "../types";
-import { day, METHOD_NAMES, time } from "../words";
+import { day, time } from "../words";
 
 export function ShiftScreen() {
   const { shift, lastShift, dayClosed } = useTill();
+  const [again, setAgain] = useState(false);
+  // Once it is open, the next closing starts from its own slip.
+  useEffect(() => setAgain(false), [shift?.id]);
   return (
     <section className="narrow">
       {shift ? (
         <Close shift={shift} />
       ) : (
         <>
-          {lastShift && <Closed key={lastShift.id} shift={lastShift} />}
+          {lastShift && (
+            <Closed
+              key={lastShift.id}
+              shift={lastShift}
+              onAgain={dayClosed || again ? undefined : () => setAgain(true)}
+            />
+          )}
           {dayClosed ? (
             <div className="card">
               <h2>The day is closed</h2>
               <p>A manager can open it again from the Day tab.</p>
             </div>
           ) : (
-            <Open again={!!lastShift} />
+            (!lastShift || again) && <Open again={!!lastShift} />
           )}
         </>
       )}
@@ -54,78 +66,63 @@ function Open({ again }: { again: boolean }) {
 }
 
 function Close({ shift }: { shift: Shift }) {
-  const [text, setText] = useState("");
-  const { run, busy, error } = useAction();
-  const amount = parseCedis(text);
+  /** Undefined until this device has been asked whether closing was already under way. */
+  const [isClosing, setIsClosing] = useState<boolean>();
+  useEffect(() => void savedClosing(shift.id).then((draft) => setIsClosing(!!draft)), [shift.id]);
+  if (isClosing === undefined) return null;
+  if (isClosing) return <CloseSteps shift={shift} onDone={() => setIsClosing(false)} />;
   return (
-    <form
-      className="card"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (amount !== null) void run(() => closeShift(shift.id, amount));
-      }}
-    >
-      <h2>Close the shift</h2>
+    <div className="card">
+      <h2>Your shift is open</h2>
       <Opened shift={shift} />
-      <CashInput label="Count the cash, then enter the total" value={text} onChange={setText} />
-      <div className="soft">The expected amount shows after the count, so the count is honest.</div>
-      {error && <p role="alert">{error}</p>}
-      <button className="main" disabled={amount === null || busy}>
-        Close shift
+      <p>Finished selling? Closing takes four short steps. You don’t need a manager.</p>
+      <button className="main" onClick={() => setIsClosing(true)}>
+        Close my shift
       </button>
-    </form>
+    </div>
   );
 }
 
-function Closed({ shift }: { shift: Shift }) {
-  const [why, setWhy] = useState("");
+function Closed({ shift, onAgain }: { shift: Shift; onAgain?: () => void }) {
+  const { name } = useTill().user;
   const { run, busy, error } = useAction();
-  const { taken, expenses, expectedCash, countedCash } = shift.result!;
-  const difference = countedCash - expectedCash;
+  const { expectedCash, countedCash, closing, closedAt, closedBy } = shift.result!;
+  const handedOver = closing?.handedOver ?? 0;
   return (
     <div className="card">
-      <h2>Shift closed</h2>
-      <Opened shift={shift} />
-      <div className="rows">
-        {(["cash", "momo", "card"] as const).map((method) => (
-          <Row key={method} name={`${METHOD_NAMES[method]} taken`} amount={taken[method]} />
-        ))}
-        {expenses > 0 && <Row name="Expenses paid from the drawer" amount={-expenses} />}
-        <Row name="Cash expected, with starting cash" amount={expectedCash} />
-        <Row name="Cash counted" amount={countedCash} />
+      <div className="closed-head">
+        <i className="mark is-good">
+          <Icon name="check" />
+        </i>
+        <div>
+          <h2>Your shift is closed</h2>
+          <p className="soft">
+            {handedOver > 0 && !closing?.received
+              ? `${cedis(handedOver)} is waiting for the manager.`
+              : "Thank you. You are done for today."}
+          </p>
+        </div>
       </div>
-      <b role="status" className={`difference ${difference ? "bad" : "good"}`}>
-        {difference
-          ? `${cedis(Math.abs(difference))} ${difference < 0 ? "short" : "over"}`
-          : "The cash matches"}
-      </b>
-      {shift.explanation ? (
-        <div>Sent to the owner: {shift.explanation}</div>
-      ) : (
-        difference !== 0 && (
-          <form
-            className="explain"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(() => explainShift(shift.id, why.trim()));
-            }}
-          >
-            <label>
-              What explains the difference?
-              <input
-                autoComplete="off"
-                maxLength={300}
-                value={why}
-                onChange={(event) => setWhy(event.target.value)}
-              />
-            </label>
-            {error && <p role="alert">{error}</p>}
-            <button className="yellow" disabled={!why.trim() || busy}>
-              Save and send to the owner
-            </button>
-          </form>
-        )
-      )}
+      <button className="main" disabled={busy} onClick={() => run(signOut)}>
+        Sign out
+      </button>
+      {error && <p role="alert">{error}</p>}
+      <ClosingSlip
+        taken={shift.result!}
+        shift={{
+          ...shift,
+          name,
+          closing,
+          closed: {
+            at: closedAt,
+            by: closedBy,
+            counted: countedCash,
+            expected: expectedCash,
+            why: shift.explanation,
+          },
+        }}
+      />
+      {onAgain && <button onClick={onAgain}>Open another shift</button>}
     </div>
   );
 }
@@ -154,14 +151,5 @@ function CashInput(props: { label: string; value: string; onChange: (value: stri
         onChange={(event) => props.onChange(event.target.value)}
       />
     </label>
-  );
-}
-
-function Row({ name, amount }: { name: string; amount: number }) {
-  return (
-    <div>
-      <span>{name}</span>
-      <span>{cedis(amount)}</span>
-    </div>
   );
 }

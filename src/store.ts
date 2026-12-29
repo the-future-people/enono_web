@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { Offline, Refused, request } from "./api";
 import * as db from "./db";
+import type { Before, Cash, Checked, ClosingDraft } from "./cash";
 import type { DayTotals, MyDay } from "./day";
 import { makeCheck, matches } from "./pin";
 import { withQueue, type Queued } from "./queue";
@@ -556,19 +557,31 @@ export async function openShift(id: string, openingFloat: number) {
   await putShifts(await call<Shift>("shifts", { id, openingFloat }), null);
 }
 
-export async function closeShift(id: string, countedCash: number) {
+// Closing a shift, step by step
+
+/** Counting takes a while and the till may lock meanwhile, so a half-done closing is kept. */
+export const savedClosing = (id: string) => db.recall(`closing-${id}`);
+export const keepClosing = (id: string, draft: ClosingDraft) => db.keep(`closing-${id}`, draft);
+export const forgetClosing = (id: string) => db.forget(`closing-${id}`);
+
+export const beforeClosing = (id: string) => call<Before>(`shifts/${id}/before`);
+
+/** The server says only whether it matches, until the second count. */
+export async function checkCount(id: string, countId: string, cash: Cash) {
   await sendAll();
-  await putShifts(null, await call<Shift>(`shifts/${id}/close`, { countedCash }));
+  return call<Checked>(`shifts/${id}/check`, { id: countId, cash });
 }
 
-export async function explainShift(id: string, explanation: string) {
-  await putShifts(null, await call<Shift>(`shifts/${id}/explain`, { explanation }));
+/** Your own shift, or as a manager that of someone who left. */
+export async function closeShift(id: string, explanation: string) {
+  await sendAll();
+  const shift = await call<Shift>(`shifts/${id}/close`, { explanation });
+  await forgetClosing(id);
+  if (id === state.start?.shift?.id) await putShifts(null, shift);
 }
 
-/** Count the drawer of someone who left without doing it. */
-export async function closeShiftOf(id: string, countedCash: number) {
-  await call(`shifts/${id}/close`, { countedCash });
-}
+export const receiveCash = (id: string, amount: number) => call(`shifts/${id}/receive`, { amount });
+export const reviewShift = (id: string, note: string) => call(`shifts/${id}/review`, { note });
 
 // The day sheet. The server keeps it, so it needs a connection.
 

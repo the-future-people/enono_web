@@ -28,13 +28,24 @@ import { cedis, parseCedis } from "../money";
 import { Icon } from "../parts/Icon";
 import { Toggle } from "../parts/Toggle";
 import { useAction } from "../parts/useAction";
-import { closeShiftOf, getDay, getDays, sync, useStore, useTill, writeDay } from "../store";
+import { ClosingSlip } from "../parts/ClosingSlip";
+import { CloseSteps } from "./CloseSteps";
+import {
+  receiveCash,
+  reviewShift,
+  getDay,
+  getDays,
+  sync,
+  useStore,
+  useTill,
+  writeDay,
+} from "../store";
 import { firstName, listOf, METHOD_NAMES, time } from "../words";
 
 type Open =
   | { what: "expense" | "comment" | "reopen" | "correct" }
   | { what: "look"; expense: Expense }
-  | { what: "count"; shift: DayShift }
+  | { what: "count" | "shift"; shift: DayShift }
   | null;
 
 const STATES: Record<DayState, string> = {
@@ -44,11 +55,16 @@ const STATES: Record<DayState, string> = {
   unclosed: "Not closed",
 };
 
-export function DayScreen(props: { closeDay?: string | null; onShift: () => void }) {
+export function DayScreen(props: {
+  closeDay?: string | null;
+  /** Which day to show first, if not today. */
+  date?: string | null;
+  onShift: () => void;
+}) {
   const { user } = useTill();
   const today = dateOf(Date.now());
   const [span, setSpan] = useState<Span>("day");
-  const [date, setDate] = useState(props.closeDay ?? today);
+  const [date, setDate] = useState(props.closeDay ?? props.date ?? today);
   const [closing, setClosing] = useState(!!props.closeDay);
   const go = (next: Span, to: string) => {
     setSpan(next);
@@ -148,7 +164,7 @@ function Loading() {
   );
 }
 
-type Send = ReturnType<typeof useSheet>["send"];
+export type Send = ReturnType<typeof useSheet>["send"];
 
 function OneDay(props: {
   date: string;
@@ -163,15 +179,23 @@ function OneDay(props: {
   const [open, setOpen] = useState<Open>(null);
   const done = () => setOpen(null);
   if (!sheet) return <Loading />;
+  if (open?.what === "count") {
+    return (
+      <CloseSteps shift={open.shift} name={firstName(open.shift.name)} send={send} onDone={done} />
+    );
+  }
+  const shiftOpen =
+    open?.what === "shift" ? sheet.shifts.find((shift) => shift.id === open.shift.id) : null;
   if (props.closing) {
     return (
       <CloseDay
         sheet={sheet}
         send={send}
         onCount={(shift) => setOpen({ what: "count", shift })}
+        onLook={(shift) => setOpen({ what: "shift", shift })}
         onBack={() => props.onClosing(false)}
       >
-        {open?.what === "count" && <CountShift shift={open.shift} send={send} onDone={done} />}
+        {shiftOpen && <LookShift shift={shiftOpen} send={send} onDone={done} />}
       </CloseDay>
     );
   }
@@ -222,6 +246,12 @@ function OneDay(props: {
           </div>
         )}
       </header>
+
+      <ShiftsToDo
+        sheet={sheet}
+        onLook={(shift) => setOpen({ what: "shift", shift })}
+        onGo={(day) => props.onGo("day", day)}
+      />
 
       {sheet.state === "not_open" ? (
         date !== today ? (
@@ -341,7 +371,11 @@ function OneDay(props: {
             </List>
             <List title="Shifts" none="No shifts.">
               {sheet.shifts.map((shift) => (
-                <ShiftRow key={shift.id} shift={shift} />
+                <ShiftRow
+                  key={shift.id}
+                  shift={shift}
+                  onLook={shift.closing ? () => setOpen({ what: "shift", shift }) : undefined}
+                />
               ))}
             </List>
             {sheet.corrections.length > 0 && (
@@ -371,6 +405,7 @@ function OneDay(props: {
           onDone={done}
         />
       )}
+      {shiftOpen && <LookShift shift={shiftOpen} send={send} onDone={done} />}
       {open?.what === "comment" && <AddComment date={date} send={send} onDone={done} />}
       {open?.what === "look" && (
         <LookExpense expense={open.expense} canChange={writable} send={send} onDone={done} />
@@ -468,10 +503,11 @@ const gap = (counted: number, expected: number) => {
   );
 };
 
-function ShiftRow({ shift, children }: { shift: DayShift; children?: ReactNode }) {
+function ShiftRow(props: { shift: DayShift; onLook?: () => void; children?: ReactNode }) {
+  const { shift, children } = props;
   const { closed } = shift;
-  return (
-    <li>
+  const words = (
+    <>
       <span>
         <b>{firstName(shift.name)}</b>
         <small>
@@ -480,9 +516,145 @@ function ShiftRow({ shift, children }: { shift: DayShift; children?: ReactNode }
           {closed?.why && `. ${closed.why}`}
           {closed && closed.by !== shift.name && `. Counted by ${firstName(closed.by)}`}
         </small>
+        {shift.closing && <small>{cashWords(shift)}</small>}
       </span>
       {children || (closed ? gap(closed.counted, closed.expected) : <b>Still open</b>)}
-    </li>
+    </>
+  );
+  return <li>{props.onLook ? <button onClick={props.onLook}>{words}</button> : words}</li>;
+}
+
+const toReview = ({ closing }: DayShift) => !!closing?.toReview;
+const toReceive = ({ closing }: DayShift) =>
+  closing && !closing.received ? closing.handedOver : 0;
+const isToDo = (shift: DayShift) =>
+  (toReview(shift) && shift.closing!.canReview) || toReceive(shift) > 0;
+const askOf = (shift: DayShift) => (toReceive(shift) ? "Take in cash" : "Look");
+
+function cashWords(shift: DayShift) {
+  const { handedOver, received } = shift.closing!;
+  if (!handedOver) return "No cash to hand over";
+  if (!received) return `${cedis(handedOver)} not received yet`;
+  const missing = handedOver - received.amount;
+  return `${cedis(received.amount)} received by ${firstName(received.by)}${missing ? `, ${cedis(Math.abs(missing))} ${missing > 0 ? "less" : "more"} than written` : ""}`;
+}
+
+/** Closed shifts that still need a manager. Nobody had to wait for one. */
+function ShiftsToDo(props: {
+  sheet: DaySheet;
+  onLook: (shift: DayShift) => void;
+  onGo: (date: string) => void;
+}) {
+  const { date } = props.sheet;
+  const rows = props.sheet.shifts.filter(isToDo);
+  // Today's sheet also lists what is left from earlier days, so it isn't forgotten.
+  const { shiftsToDo } = useTill();
+  const earlier = date === dateOf(Date.now()) ? shiftsToDo.filter((row) => row.date < date) : [];
+  if (!rows.length && !earlier.length) return null;
+  return (
+    <div className="card to-do">
+      <h3>Closed shifts for you to look at</h3>
+      <ul className="day-rows">
+        {rows.map((shift) => (
+          <li key={shift.id}>
+            <span>
+              <b>
+                {firstName(shift.name)}
+                {toReview(shift) && <>, {gap(shift.closed!.counted, shift.closed!.expected)}</>}
+              </b>
+              <small>
+                {toReview(shift) && shift.closed!.why && `${shift.closed!.why}. `}
+                {cashWords(shift)}
+              </small>
+            </span>
+            <button className="dark" onClick={() => props.onLook(shift)}>
+              {askOf(shift)}
+            </button>
+          </li>
+        ))}
+        {earlier.map((row) => (
+          <li key={row.id}>
+            <span>
+              <b>
+                {firstName(row.name)}, {shortDay(row.date)}
+              </b>
+              <small>
+                {row.toReceive > 0
+                  ? `${cedis(row.toReceive)} not received yet`
+                  : `${cedis(Math.abs(row.difference))} ${row.difference < 0 ? "short" : "over"}`}
+              </small>
+            </span>
+            <button onClick={() => props.onGo(row.date)}>Open that day</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function LookShift(props: { shift: DayShift; send: Send; onDone: () => void }) {
+  const { shift, send } = props;
+  const { closed, closing } = shift;
+  const name = firstName(shift.name);
+  const [isDifferent, setIsDifferent] = useState(false);
+  const [text, setText] = useState("");
+  const [note, setNote] = useState("");
+  const { run, busy, error } = useAction();
+  const amount = isDifferent ? parseCedis(text) : closing!.handedOver;
+  return (
+    <Pop title={`${name}’s shift`} onClose={props.onDone}>
+      <div className="panel">
+        {toReceive(shift) > 0 && (
+          <div className="cancel">
+            <b>Cash from {name}</b>
+            <span className="big-sum">{cedis(closing!.handedOver)}</span>
+            {isDifferent && (
+              <Field label="How much is there?" isMoney large value={text} onChange={setText} />
+            )}
+            <button
+              className="dark"
+              disabled={busy || amount === null}
+              onClick={() => run(() => send(() => receiveCash(shift.id, amount!)))}
+            >
+              {isDifferent ? "Save what I received" : "I have received it"}
+            </button>
+            <button onClick={() => setIsDifferent(!isDifferent)}>
+              {isDifferent ? "The amount is right" : "The amount is different"}
+            </button>
+          </div>
+        )}
+        {toReview(shift) && (
+          <div className="cancel">
+            <b>{gap(closed!.counted, closed!.expected)}</b>
+            <span>
+              {closed!.why
+                ? `${firstName(closed!.by)} said: ${closed!.why}`
+                : "It changed after the shift was closed."}
+            </span>
+            {!closing!.canReview ? (
+              <p>You counted this drawer, so the owner will look at it.</p>
+            ) : (
+              <>
+                <Field
+                  label="What did you find? You can leave this empty."
+                  value={note}
+                  onChange={setNote}
+                />
+                <button
+                  className="dark"
+                  disabled={busy}
+                  onClick={() => run(() => send(() => reviewShift(shift.id, note.trim())))}
+                >
+                  I have looked at this
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <ClosingSlip shift={shift} />
+      </div>
+    </Pop>
   );
 }
 
@@ -524,7 +696,7 @@ function ClosedNote({ sheet }: { sheet: DaySheet }) {
 // Forms
 
 /** The browser's own dialog handles focus and Escape. */
-function Pop(props: { title: string; onClose: () => void; children: ReactNode }) {
+export function Pop(props: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -552,7 +724,7 @@ function Pop(props: { title: string; onClose: () => void; children: ReactNode })
   );
 }
 
-function Field(props: {
+export function Field(props: {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -575,7 +747,7 @@ function Field(props: {
   );
 }
 
-function AddExpense(props: {
+export function AddExpense(props: {
   date: string;
   /** Whose cash it may come from. */
   drawers: { id: string; name: string }[];
@@ -855,7 +1027,7 @@ function Correct(
   );
 }
 
-const Row = ({ name, value }: { name: string; value: string }) => (
+export const Row = ({ name, value }: { name: string; value: string }) => (
   <div>
     <span>{name}</span>
     <span>{value}</span>
@@ -864,48 +1036,11 @@ const Row = ({ name, value }: { name: string; value: string }) => (
 
 // Closing
 
-function CountShift(props: { shift: DayShift; send: Send; onDone: () => void }) {
-  const [text, setText] = useState("");
-  const { run, busy, error } = useAction();
-  const amount = parseCedis(text);
-  const { openedAt, openingFloat } = props.shift;
-  const name = firstName(props.shift.name);
-  return (
-    <Pop title={`Count ${name}’s drawer`} onClose={props.onDone}>
-      <form
-        className="panel"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(async () => {
-            await props.send(() => closeShiftOf(props.shift.id, amount!));
-            props.onDone();
-          });
-        }}
-      >
-        <p>
-          Opened at {time(openedAt)} with {cedis(openingFloat)}. Do this only if {name} has left.
-          The sheet shows that you counted it.
-        </p>
-        <Field
-          label="All the cash in the drawer, with the starting cash"
-          isMoney
-          large
-          value={text}
-          onChange={setText}
-        />
-        {error && <p role="alert">{error}</p>}
-        <button className="main" disabled={amount === null || busy}>
-          Close {name}’s shift
-        </button>
-      </form>
-    </Pop>
-  );
-}
-
 function CloseDay(props: {
   sheet: DaySheet;
   send: Send;
   onCount: (shift: DayShift) => void;
+  onLook: (shift: DayShift) => void;
   onBack: () => void;
   children?: ReactNode;
 }) {
@@ -933,7 +1068,11 @@ function CloseDay(props: {
         <ul className="day-rows">
           {sheet.shifts.map((shift) => (
             <ShiftRow key={shift.id} shift={shift}>
-              {!shift.closed && <button onClick={() => props.onCount(shift)}>Count it</button>}
+              {!shift.closed ? (
+                <button onClick={() => props.onCount(shift)}>Count it</button>
+              ) : (
+                isToDo(shift) && <button onClick={() => props.onLook(shift)}>{askOf(shift)}</button>
+              )}
             </ShiftRow>
           ))}
         </ul>
@@ -941,6 +1080,13 @@ function CloseDay(props: {
           <p className="check">
             Ask {listOf(openShifts.map((shift) => firstName(shift.name)))} to count the drawer on
             the Shift tab. If they have left, tap Count it.
+          </p>
+        )}
+        {sheet.shifts.some(
+          (shift) => shift.closing && !shift.closing.received && shift.closing.handedOver > 0,
+        ) && (
+          <p className="soft">
+            Take in the cash from each shift first, so the count below is complete.
           </p>
         )}
         {(orders > 0 || sheet.orders.withoutId > 0) && (
@@ -1229,6 +1375,26 @@ function MyDay({ today, onShift }: { today: string; onShift: () => void }) {
         <AddComment date={today} send={send} onDone={() => setOpen(null)} />
       )}
     </section>
+  );
+}
+
+/** Tells a manager about a shift that closed short or over, on every till screen. */
+export function ShiftNotice({ onOpen }: { onOpen: (date: string) => void }) {
+  const rows = useTill().shiftsToDo.filter((row) => row.toReview);
+  const [first, ...more] = rows;
+  if (!first) return null;
+  return (
+    <div className="notice">
+      <span>
+        <b>
+          {firstName(first.name)} closed {cedis(Math.abs(first.difference))}{" "}
+          {first.difference < 0 ? "short" : "over"}.
+        </b>{" "}
+        {first.why && `${first.why}.`}
+        {more.length > 0 && ` ${more.length} more to look at.`}
+      </span>
+      <button onClick={() => onOpen(first.date)}>Look</button>
+    </div>
   );
 }
 

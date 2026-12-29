@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./parts/Icon";
 import { useAction } from "./parts/useAction";
 import { useNow } from "./parts/useNow";
 import { Kitchen, KitchenBar } from "./screens/Kitchen";
-import { DayNotice, DayScreen } from "./screens/Day";
+import { DayNotice, DayScreen, ShiftNotice } from "./screens/Day";
 import { Orders } from "./screens/Orders";
 import { Sell } from "./screens/Sell";
 import { ShiftScreen } from "./screens/Shift";
@@ -39,6 +39,7 @@ export function App() {
   });
   const [picked, setScreen] = useState<Screen>("sell");
   const [closingFor, setClosingFor] = useState<string | null>(null);
+  const [dayShown, setDayShown] = useState<string | null>(null);
   const [dayKey, setDayKey] = useState(0);
   const [signingInAgain, setSigningInAgain] = useState(false);
   const { session, start } = store;
@@ -83,6 +84,7 @@ export function App() {
                 aria-current={screen === key ? "page" : undefined}
                 onClick={() => {
                   setClosingFor(null);
+                  setDayShown(null);
                   setScreen(key);
                 }}
               >
@@ -102,6 +104,15 @@ export function App() {
         </div>
       )}
       {!onlyKitchen && <DayNotice onOpen={openDay} />}
+      {!onlyKitchen && screen !== "day" && (
+        <ShiftNotice
+          onOpen={(date) => {
+            setClosingFor(null);
+            setDayShown(date);
+            setScreen("day");
+          }}
+        />
+      )}
       <Notices inKitchen={screen === "kitchen"} onSignIn={() => setSigningInAgain(true)} />
       {!onlyKitchen && (
         // Kept in place while hidden, so a half-built order survives a look elsewhere.
@@ -115,7 +126,12 @@ export function App() {
           {screen === "shift" && <ShiftScreen />}
           {screen === "kitchen" && <Kitchen />}
           {screen === "day" && (
-            <DayScreen key={dayKey} closeDay={closingFor} onShift={() => setScreen("shift")} />
+            <DayScreen
+              key={dayKey}
+              closeDay={closingFor}
+              date={dayShown}
+              onShift={() => setScreen("shift")}
+            />
           )}
         </main>
       )}

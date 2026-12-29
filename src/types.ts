@@ -1,3 +1,5 @@
+import type { Closing, ToDo } from "./cash";
+
 /** What the server sends and receives. Every amount is whole pesewas. */
 export type Role = "owner" | "manager" | "cashier" | "kitchen";
 export type Method = "cash" | "momo" | "card";
@@ -78,6 +80,9 @@ export interface Shift {
     expenses: number;
     expectedCash: number;
     countedCash: number;
+    closing: Closing | null;
+    closedAt: string;
+    closedBy: string;
   } | null;
 }
 
@@ -102,6 +107,8 @@ export interface Till {
   unclosed: string | null;
   /** Today was closed, so no shift can open until a manager opens it again. */
   dayClosed: boolean;
+  /** Closed shifts a manager still has to look at. Empty for cashiers. */
+  shiftsToDo: ToDo[];
   /** Who can approve a cancelled order with a PIN. */
   approvers: { id: number; name: string }[];
 }

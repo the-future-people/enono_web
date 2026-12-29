@@ -115,7 +115,7 @@ it("keeps selling offline, then sends each sale once and in order", async () => 
   await sell();
   expect(store.waiting(store.getState())).toHaveLength(2);
   await expect(store.signOut()).rejects.toThrow("haven't been sent");
-  await expect(store.closeShift("s1", 0)).rejects.toThrow("haven't been sent");
+  await expect(store.checkCount("s1", "c1", {})).rejects.toThrow("haven't been sent");
 
   server.online = true;
   await store.sync();

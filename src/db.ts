@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from "idb";
+import type { ClosingDraft } from "./cash";
 import type { PinCheck } from "./pin";
 import type { Queued } from "./queue";
 import { currentQueued } from "./saved";
@@ -29,6 +30,8 @@ interface Kept {
   device: Device;
   /** Each person's unpaid order. */
   [draft: `draft-${number}`]: Draft;
+  /** A shift somebody has started to close. */
+  [closing: `closing-${string}`]: ClosingDraft;
 }
 
 interface Schema extends DBSchema {

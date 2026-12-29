@@ -3,7 +3,7 @@
  * offline still has to show and send it, so the gaps are filled as it is read.
  */
 import type { Queued } from "./queue";
-import type { Draft, Order, Shift, Start } from "./types";
+import type { Draft, Order, Start } from "./types";
 
 export const currentOrder = (order: Order): Order => ({
   ...order,
@@ -24,22 +24,18 @@ export const currentOrder = (order: Order): Order => ({
   })),
 });
 
-const currentShift = (shift: Shift): Shift => ({
-  ...shift,
-  result: shift.result && { ...shift.result, expenses: shift.result.expenses ?? 0 },
-});
-
 export const currentStart = (start: Start): Start => ({
   ...start,
   tables: start.tables ?? [],
   unclosed: start.unclosed ?? null,
   dayClosed: start.dayClosed ?? false,
+  shiftsToDo: start.shiftsToDo ?? [],
   business: start.business && {
     ...start.business,
     expenseLimit: start.business.expenseLimit ?? 0,
   },
-  shift: start.shift && currentShift(start.shift),
-  lastShift: start.lastShift && currentShift(start.lastShift),
+  // Only for show, and the next refresh brings it back.
+  lastShift: start.lastShift?.result?.closedAt ? start.lastShift : null,
   menu: start.menu?.map((group) => ({
     ...group,
     items: group.items.map((item) => ({ ...item, extras: item.extras ?? [] })),

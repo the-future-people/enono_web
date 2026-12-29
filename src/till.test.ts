@@ -133,9 +133,10 @@ it("shows and sends what an older version left on the device", () => {
   expect(currentOrder(older(shown!, ...before))).toEqual(JSON.parse(JSON.stringify(shown)));
   const start = { menu: [{ items: [{ name: "Waakye" }] }] };
   expect(currentStart(older(start))).toMatchObject({ tables: [], menu: [{ items: [{ extras: [] }] }] });
+  // A closed shift from before is only for show, so it is dropped until the next refresh.
   const lastShift = { result: { taken: {}, expectedCash: 1, countedCash: 1 } };
   expect(currentStart(older({ lastShift, business: {} }))).toMatchObject({
-    lastShift: { result: { expenses: 0 } },
+    lastShift: null,
     business: { expenseLimit: 0 },
     unclosed: null,
     dayClosed: false,
